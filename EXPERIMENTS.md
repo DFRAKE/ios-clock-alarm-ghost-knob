@@ -24,7 +24,8 @@
 | 2026-12-19 10시 23분 | E-ATTACHED | XCUITest 연결 유지(정렬 후 240s 대기) + 손가락 조작, USB 50fps | 약 18 | 흰 객체 5건(모두 Y0−H, OFF 노브 자리). 자동화 연결이 현상을 막는다는 가설 기각 | 실측 |
 | 2026-12-19 | BACKTRACK | 손가락 영상 5개 묶음의 흰 객체 58건, 숨은 행 상태(유리 밑 노브 위치·초록빛) 대조 | 58 | 흰 객체 ON/OFF 모양이 숨은 행 실제 상태와 55/58 일치(Fisher p=4.7e-6), 누른 행 새 상태와는 무관(p=0.42) | 실측 |
 | 2026-12-19 | REPRO-UIKIT | 최소 재현 앱 UIKit(UITableView + UISwitch, 행 높이 101.67pt, 탭 바·내비게이션 바) 손가락 조작 | – | 재현 안 됨 | 실측 (사용자 확인) |
-| 2026-12-19 | REPRO-SWIFTUI | 최소 재현 앱 SwiftUI(List + Toggle, TabView, NavigationStack) 손가락 조작 | – | 시험 중 | 진행 중 |
+| 2026-12-19 | REPRO-SWIFTUI | 최소 재현 앱 SwiftUI(List + Toggle, TabView, NavigationStack) 손가락 조작 | – | 재현 안 됨 | 실측 (사용자 맨눈) |
+| 2026-12-19 | CTRL-SETTINGS | 설정 앱 스위치 목록에서 같은 조작(헤더 밑에 스위치 걸침 + 빠른 반복 토글) | – | 문제 없어 보임 | 실측 (사용자 맨눈, 녹화 없음) |
 
 ## 합계 (실측)
 - XCUITest 합성 탭: 약 110 전환, 진짜 흰 객체 0
