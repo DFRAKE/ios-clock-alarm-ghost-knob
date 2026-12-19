@@ -20,3 +20,6 @@ xcuserdata/
 __pycache__/
 .pytest_cache/
 .DS_Store
+
+# 공개용 시연 클립만 예외
+!media/*.mp4
