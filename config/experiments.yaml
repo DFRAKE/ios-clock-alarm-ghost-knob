@@ -1,0 +1,29 @@
+# 실험 설정. 값을 바꿔도 코드 수정은 필요 없다.
+device:
+  model: "iPhone 15 Plus"          # 사용자 기기 (2026-12-18 사용자 확인)
+  ios: "27.2.1"
+  logical_size_pt: [430, 932]      # 논리 좌표(pt)
+  scale: 3                         # px = pt * scale (녹화 원본이 다운스케일되면 실측 scale 사용)
+  native_size_px: [1290, 2796]
+  # 실제 scale 은 PoC 에서 screenshot 크기 / window 프레임으로 다시 측정해 덮어쓴다.
+
+target_app:
+  bundle_id: "com.apple.mobiletimer"   # 후보. 실기기에서 검증 필요
+  alarm_tab_labels: ["알람", "Alarms", "Alarm"]
+
+safety:
+  test_alarm_marker: "QA_TEST"     # 레이블에 이 문자열이 있는 알람만 조작한다
+  min_test_alarms: 1
+  abort_on_unknown_switch_change: true
+
+simulator_mock:
+  device_name: "iPhone 17 Pro Max" # 15 Plus 런타임이 없어 가장 가까운 크기로 대체(440x956pt)
+  bundle_id: "dev.qa.AlarmQAHost"
+  row_count: 20
+
+pilot:
+  trials: 30
+
+signing:
+  team_id: "YOUR_TEAM_ID"          # 본인 Apple 개발자 팀 ID 로 바꾼다. 인증서 괄호 안 값은 팀 ID 가 아니다
+  bundle_prefix: "com.example.alarmqa"

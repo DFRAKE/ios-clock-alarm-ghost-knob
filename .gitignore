@@ -1,0 +1,22 @@
+# 영상·이미지 (개인 알림·얼굴이 찍힐 수 있어 올리지 않음)
+*.mov
+*.MOV
+*.mp4
+*.MP4
+*.png
+*.jpg
+*.jpeg
+
+# 원본 데이터·로그 (개인 알람 시각·레이블 포함)
+data/raw/
+*.log
+
+# 개발 환경
+.venv/
+.build/
+DerivedData/
+xcuserdata/
+*.xcresult
+__pycache__/
+.pytest_cache/
+.DS_Store
