@@ -1,0 +1,9 @@
+mode,case,phase,observed,sampled,first_five,strict
+PRE,S,4,D-,D-,DD---,1
+UNDO,S,4,D-,--,-----,1
+FIX,S,4,D-,--,-----,1
+PRE,C8,6,--,D-,D----,0
+UNDO,C8,6,--,--,-----,1
+FIX,C8,6,--,--,-----,1
+PRE,A,4,-DDD,----,-----,1
+FIX,A,4,-DDD,----,-----,1

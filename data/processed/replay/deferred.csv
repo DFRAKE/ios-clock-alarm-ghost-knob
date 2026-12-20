@@ -1,0 +1,11 @@
+run,scene,ticks,samples,lag_ms,local_ok
+primary,25,1,1,13.334,1
+primary,26,1,1,13.334,1
+primary,27,1,1,11.667,1
+primary,28,1,1,11.666,1
+primary,29,1,1,13.333,1
+marker,25,1,2,30.0,1
+marker,26,1,1,11.666,1
+marker,27,1,1,13.334,1
+marker,28,1,1,8.334,1
+marker,29,1,1,6.666,1
