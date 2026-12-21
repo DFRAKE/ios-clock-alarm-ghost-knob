@@ -1,0 +1,5 @@
+id,status,mode,pool,old07,during02,during07,ms,stable02,stable07,peak,hits,duration,max_gap_ms,strict
+A1,ok,reload,0,7,7,12,130.67,7,12,253.0,27,380.0,1733.33,0
+B_extra,ok,reload,1,7,2,7,127.81,2,7,111.41,0,,1713.33,0
+C,ok,reconfigure,0,7,2,7,127.05,2,7,111.51,0,,95.0,0
+A2,ok,reload,0,7,7,12,127.05,7,12,253.0,29,428.33,1578.33,0
