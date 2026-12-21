@@ -2,6 +2,8 @@
 
 # Trace a switch across a table reload
 
+[Follow-up and cross-check](../../reports/reload-timing.md) · The same cell went to the hidden row in all three simulator conditions. We observed flashes in 5/5 immediate reloads, 11/11 queued reloads and 0/5 reloads deferred by about 0.6 s.
+
 [App source](AlarmQAHost/Host.swift) · [XCUITest](AlarmQAUITests/Lab.swift) · [Illustrated walkthrough](../../docs/cell-reuse.md)
 
 This simulator-only UIKit app keeps 24 alarms in memory. It has no connection to Clock or your alarms. Each cell owns one standard `UISwitch`. The app uses no custom layer to draw the white thumb and injects no visual defect.

@@ -2,6 +2,8 @@
 
 # Experiment log
 
+[Follow-up and cross-check](reports/reload-timing.md) · The same cell went to the hidden row in all three simulator conditions. We observed flashes in 5/5 immediate reloads, 11/11 queued reloads and 0/5 reloads deferred by about 0.6 s.
+
 ## N1 · Standard UIKit switches and cell reuse
 
 [Implementation and observations](docs/cell-reuse.md) · [Run the app](simulation/AlarmReproduction/) · [Validation results](reports/cell-reuse.md) · [De-identified data](data/processed/cell-reuse/)

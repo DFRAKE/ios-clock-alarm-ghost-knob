@@ -4,6 +4,8 @@
 
 Turn an alarm on or off near the bottom of the list and you may see a switch flicker under the `+` button at the top for about 0.4 seconds. **The white circle usually lined up with the state of an alarm hidden behind the header.** We found no evidence that this other alarm changed state.
 
+[Follow-up and cross-check](reports/reload-timing.md) · The same cell went to the hidden row in all three simulator conditions. We observed flashes in 5/5 immediate reloads, 11/11 queued reloads and 0/5 reloads deferred by about 0.6 s.
+
 [Run the UIKit app](simulation/AlarmReproduction/) · [How cell reuse works](docs/cell-reuse.md) · [Measurements and limits](reports/cell-reuse.md) · [Experiment log](EXPERIMENTS.md)
 
 ## Watch the Clock app on an iPhone

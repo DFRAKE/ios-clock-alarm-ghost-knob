@@ -2,6 +2,8 @@
 
 # How the switch you tapped ended up behind the top bar
 
+[Follow-up and cross-check](../reports/reload-timing.md) · The same cell went to the hidden row in all three simulator conditions. We observed flashes in 5/5 immediate reloads, 11/11 queued reloads and 0/5 reloads deferred by about 0.6 s.
+
 [Run the app](../simulation/AlarmReproduction/README.md) · [Swift source](../simulation/AlarmReproduction/AlarmQAHost/Host.swift) · [Measurements and limitations](../reports/cell-reuse.md)
 
 ## Which alarm does the white thumb follow?

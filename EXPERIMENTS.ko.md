@@ -2,6 +2,8 @@
 
 # 실험 기록
 
+[후속 실험과 교차검증](reports/reload-timing.ko.md) · 같은 셀이 가려진 줄에 다시 쓰여도 즉시 갱신은 5/5회, 비동기 갱신은 11/11회, 약 0.6초 뒤 갱신은 0/5회 깜빡였어요. 자체 앱에서 관찰한 결과예요.
+
 ## N1 · 기본 UIKit 토글과 셀 재사용
 
 [구현과 관찰 방법](docs/cell-reuse.ko.md) · [실행 프로젝트](simulation/AlarmReproduction/README.ko.md) · [검산 결과](reports/cell-reuse.ko.md) · [비식별 자료](data/processed/cell-reuse/)

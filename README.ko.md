@@ -4,6 +4,8 @@
 
 iPhone의 시계 앱에서 아래 알람을 조작하면 상단 `+` 버튼 밑에 흰 원이 약 0.4초 보일 때가 있어요. **화면에 잠깐 나타난 원의 방향은 위에 가려진 알람의 상태와 자주 일치했어요.** 위 알람까지 켜지거나 꺼졌다는 증거는 찾지 못했어요.
 
+[후속 실험과 교차검증](reports/reload-timing.ko.md) · 같은 셀이 가려진 줄에 다시 쓰여도 즉시 갱신은 5/5회, 비동기 갱신은 11/11회, 약 0.6초 뒤 갱신은 0/5회 깜빡였어요. 자체 앱에서 관찰한 결과예요.
+
 [UIKit 재현 앱](simulation/AlarmReproduction/README.ko.md) · [셀 재사용 과정과 수정 코드](docs/cell-reuse.ko.md) · [측정 결과와 한계](reports/cell-reuse.ko.md) · [전체 실험 기록](EXPERIMENTS.ko.md)
 
 ## 실제 시계 앱에서 관찰한 장면

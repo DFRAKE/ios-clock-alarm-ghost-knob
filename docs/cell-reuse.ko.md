@@ -2,6 +2,8 @@
 
 # 아래에서 누른 토글이 위쪽 알람에 쓰이기까지
 
+[후속 실험과 교차검증](../reports/reload-timing.ko.md) · 같은 셀이 가려진 줄에 다시 쓰여도 즉시 갱신은 5/5회, 비동기 갱신은 11/11회, 약 0.6초 뒤 갱신은 0/5회 깜빡였어요. 자체 앱에서 관찰한 결과예요.
+
 [재현 앱과 실행 방법](../simulation/AlarmReproduction/README.ko.md) · [Swift 구현](../simulation/AlarmReproduction/AlarmQAHost/Host.swift) · [측정표와 한계](../reports/cell-reuse.ko.md)
 
 ## 흰 원은 어느 알람의 상태를 따라갈까?

@@ -2,6 +2,8 @@
 
 # When the tapped cell displayed the covered alarm
 
+[Follow-up and cross-check](../reports/reload-timing.md) · The same cell went to the hidden row in all three simulator conditions. We observed flashes in 5/5 immediate reloads, 11/11 queued reloads and 0/5 reloads deferred by about 0.6 s.
+
 [Simulator app](../simulation/AlarmReproduction/README.md) · [Transition data](../data/processed/cell-reuse/observations.csv) · [Verification script](../analysis/cell_reuse.py)
 
 We detected a new white mark at the top in all eight transitions where the cell that received the tap went on to display the covered alarm. We detected none in the other 26 transitions. Several transitions came from the same run. These observations cannot establish how frequently the effect occurs in Clock.
