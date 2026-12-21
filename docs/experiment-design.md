@@ -1,107 +1,121 @@
-# 실험 설계
+**English** · [한국어](experiment-design.ko.md) · [Home](../README.md)
 
-E01~E08 상세는 핸드오프 문서 수신 후 옮긴다. 아래는 요구사항에서 확정된 틀이다.
+# Experiment design
 
-## 변수
-- S 실제 스크롤 이동량(pt, 드라이버 실측) / 입력 드래그 거리는 별도 기록
-- T 조작 대상 스위치 midY(pt, 탭 직전 snapshot)
-- G 비정상 객체 중심 y(px → pt, 영상 검출)
-- H 알람 행 높이(pt, 인접 스위치 간격 중앙값)
+This historical plan captured the initial requirements while the team awaited the E01–E08 handoff. The second design below takes precedence over the pilot. See the [experiment log](../EXPERIMENTS.md) for completed work.
 
-## 가설
-A: G = T − C / B: G = T − S + C / C: G = T − nH / D: G = C
+## Variables
 
-## 순서
-파일럿 30회(`scripts/make_plan.py`) → 탐색 → 본 실험 → 독립 검증(다른 날·재부팅 후, 모델은 앞 데이터로만 적합)
+- S — actual scroll displacement measured by the driver in points. Record input drag distance separately.
+- T — target switch midY in points from a snapshot immediately before the tap.
+- G — vertical center of the anomalous object detected in video, converted from pixels to points.
+- H — alarm row height in points, estimated from the median spacing of adjacent switches.
 
-## 시행 판정
-- 유효: 토글 성공 + 영상 구간 확보 + 동기화 오차 허용 범위
-- 보류: 검출 신뢰도 낮음(작은 객체, 블러)
-- 무효: 자동화 오류, 녹화 누락, 안전 정지
+## Candidate models
 
----
+A predicts G = T − C, B predicts G = T − S + C, C predicts G = T − nH and D predicts G = C.
 
-## 2차 설계 (2026-12-18, 2차 인계서 반영) — 이 절이 위 파일럿 계획보다 우선
+## Sequence
 
-### 실험 번호와 우선순위
-E01 스크롤 거리 / E02 행 순번·화면 위치 / E03 객체 좌표 / E04 발생 경계 / E05 지연 시간 / E06 화면 설정 / E07 실제 기능 / E08 기기·버전 비교.
-**지금 우선: E05(정지 후 지연) → E03(객체 위치).** 실제 울림 실험, 업데이트 비교, 개인 알람 조작은 하지 않는다.
+Pilot of 30 trials (`scripts/make_plan.py`) → exploration → main study → independent validation on a different day after a reboot. Fit models using earlier data only.
 
-### 근거로 쓰는 기존 관찰 (탐색 데이터, 확증 아님)
-rec135253 손가락 영상: 정지 후 0.5–2s 에서 13/36(36.1%, Wilson 95% 22.5–52.4%), ≤0.5s 0/29(0–11.7%), >3s 0/8(0–32.4%).
-구간은 결과를 본 뒤 묶었고, 같은 스크롤 뒤 연속 탭이 섞여 독립 시행이 아니다 → 아래 실험으로 다시 확인한다.
-자동화 약 110 전환 재현 0 은 분모가 근삿값이고 탭 시점(정지→전환)을 영상 기준으로 다시 구하기 전에는 해석하지 않는다.
+## Classifying trials
 
-### 미리 정하는 가설 (결과 보기 전 고정)
-- H5 (E05): 실측 지연 0.5s 초과~2s 이하의 발생률이 0.5s 이하보다 높다.
-- H3 (E03): 흰 객체 중심은 후보 Y0−H, Y0−2H, Y1+H, Y1+2H 중 하나에서 0.25H 안에 있다.
-  Y0 = 위쪽 첫 완전 노출 행 중심, Y1 = 아래쪽 마지막 완전 노출 행 중심, H = 같은 화면의 실측 행 간격.
-- 보조로 기록만: 스크롤 방향(위/아래)·전환 방향(ON/OFF)과 위·아래 출현 위치의 관계.
-- (추가, 2026-12-18 재측정 후) H5·H3 은 위 문구 그대로 유지하고, 판정 때 유형 I·II 를 나눈 결과를 함께 보고한다.
-  유형 I = 목록이 멈춘 상태에서 전환과 함께 나오는 객체, 유형 II = 목록이 다시 움직이기 시작한 직후 나오는 객체(`reports/reanalysis_v2.md`).
-- H2a (유형 II): 스크롤 시작 0.4s 안 흰 객체 비율이 D(전환 후 0.3s 안 재스크롤) > E(전환 후 2s 이상 뒤 재스크롤).
-- H2b (유형 II): D > F(전환 없이 재스크롤). E 와 F 는 비슷할 것으로 예상(예상치, 실측 아님).
-- H2c (유형 II 위치): 객체 중심은 Y0−H, Y0−2H, Y1+H, Y1+2H 중 하나에서 0.25H 안, x 는 그 숨은 행 스위치의 현재 상태(ON/OFF) 자리.
-  H2 는 rec135253·rec160654 영상을 보고 세운 가설이라, 판정은 M2 새 데이터로만 한다.
+- Valid — successful toggle, complete recording window and acceptable synchronization error.
+- Hold — low detection confidence from blur or small objects.
+- Invalid — automation error, missing recording or safety stop.
 
-### M1 수동 촬영 24회 (상태: 미실행)
-원칙: **한 번 스크롤 → 한 번만 전환.** 연속 탭은 앞 탭 효과가 섞이므로 금지.
-- 대상: QA 알람 한 행(레이블·시각 확인, 사운드 없음·다시 알림 꺼짐 확인). 예약 시각 근처에서는 하지 않는다.
-- 구도: 대상 행이 화면 가운데, 위(헤더 밑)·아래(탭 바 밑) 모두 가려진 행이 있음. 기준 행 중심을 기준 위치 ±0.1행 안으로 맞춘다.
-- 조건: A 정지 직후 / B 약 1s 뒤 / C 약 3.5s 뒤. 목표는 안내용이고, 분석은 영상 실측 지연으로 한다.
-- 매 시행: 시작점으로 복귀 → 마지막 스크롤로 같은 구도 도달(방향 = 목록 내용 이동 방향) → 조건 시각에 대상 스위치 1회. 복귀 중 탭 금지.
-- 각 블록은 OFF 에서 시작해 6회 번갈아 누르고 OFF 로 끝난다. 가능하면 블록 1·2 와 3·4 를 다른 녹화로. 녹화 중 다른 앱 사용 금지.
+## Second design, 2026-12-18
 
-| 블록 | 마지막 이동 | 1 ON | 2 OFF | 3 ON | 4 OFF | 5 ON | 6 OFF |
+This revision incorporates the second handoff and supersedes the pilot.
+
+### Experiment IDs and priorities
+
+E01 scroll distance, E02 row index and screen position, E03 object coordinates, E04 occurrence boundaries, E05 delay, E06 display settings, E07 functional impact, E08 device and version comparisons.
+
+The revised priorities were E05 (delay after settling), then E03 (object position). The plan excluded ringing tests, update comparisons and changes to personal alarms.
+
+### Exploratory observations
+
+In the rec135253 finger recording, the 0.5–2 s group had 13/36 events (36.1%, Wilson 95% interval 22.5–52.4%), the ≤0.5 s group had 0/29 (0–11.7%) and the >3 s group had 0/8 (0–32.4%).
+
+We chose these groups after seeing the results. Repeated taps after a single scroll violate independence. The proposed experiments would test this pattern again. The early automated estimate of 0 reproductions in about 110 transitions uses an approximate denominator. Interpretation requires remeasuring the stop-to-transition interval in video.
+
+### Hypotheses to fix before examining new results
+
+- H5 (E05) predicts a higher event rate at measured delays >0.5 s through 2 s than at ≤0.5 s.
+- H3 (E03) places the white center within 0.25H of Y0−H, Y0−2H, Y1+H or Y1+2H. Y0 and Y1 are the centers of the first and last fully visible rows. H is measured on the same screen.
+- Record relationships between scroll direction, toggle direction (ON/OFF) and upper or lower appearance as secondary observations.
+- After remeasurement on 2026-12-18, retain H5 and H3 and also report type I and II separately. Type I appears with a transition while the list is still. Type II appears just as the list resumes moving. See the [second analysis](../reports/reanalysis_v2.md).
+- H2a (type II) predicts a higher fraction of white objects within 0.4 s of scroll onset under D (scroll again within 0.3 s of switching) than under E (wait at least 2 s).
+- H2b predicts D > F (scroll again without switching). Similar rates for E and F are a prediction only.
+- H2c predicts a type II center within 0.25H of Y0−H, Y0−2H, Y1+H or Y1+2H and an x position matching the hidden switch’s current ON/OFF state. H2 came from rec135253 and rec160654, so evaluate it only with new M2 data.
+
+### M1 · 24 manual trials, not run
+
+**One scroll, one transition.** Repeated taps could carry effects from previous taps.
+
+- Use one QA alarm. Verify its label, time, sound set to None and snooze disabled. Avoid scheduled alarm times.
+- Center the target with hidden rows behind the header and tab bar. Keep the reference center within ±0.1 row of the reference position.
+- A means immediately after settling, B about 1 s later and C about 3.5 s later. Analyze measured video delays alongside target conditions.
+- Return to the start, reach the same framing with one final scroll, then tap the target once at the assigned time. Direction follows content motion. Never tap during the return.
+- Begin each block OFF, alternate 6 times and finish OFF. If possible, record blocks 1–2 separately from 3–4. Keep other apps closed during capture.
+
+| Block | Final movement | 1 ON | 2 OFF | 3 ON | 4 OFF | 5 ON | 6 OFF |
 |---|---|---|---|---|---|---|---|
-| 1 | 위 | A | B | C | A | B | C |
-| 2 | 아래 | B | C | A | B | C | A |
-| 3 | 아래 | C | A | B | C | A | B |
-| 4 | 위 | A | C | B | A | C | B |
+| 1 | Up | A | B | C | A | B | C |
+| 2 | Down | B | C | A | B | C | A |
+| 3 | Down | C | A | B | C | A | B |
+| 4 | Up | A | C | B | A | C | B |
 
-조건별 8회(ON 4, OFF 4), 방향별 균형. 24회는 탐색용이라 발생률 확정에는 부족하다.
+Each condition has 8 trials (4 ON, 4 OFF) balanced by direction. These 24 exploratory trials cannot establish a population rate.
 
-### M2 유형 II 촬영 24회 (상태: 미실행)
-목적: "전환 직후 다시 스크롤"이 유형 II 를 부르는지 확인. M1 과 같은 대상 행·구도·안전 조건을 쓴다.
-- 매 시행: 시작점 복귀 → 마지막 스크롤로 같은 구도 → **3초 이상 정지**(유형 I 이 기존 데이터에서 0/25 였던 구간) → 아래 조건 수행.
-  - D: 대상 스위치 1회 → **0.3초 안에** 재스크롤
-  - E: 대상 스위치 1회 → **2초 이상 기다렸다** 재스크롤
-  - F(대조): 스위치 누르지 않고 재스크롤
-- 재스크롤은 약 1행 짧게 끌기(튕기지 않기), 방향은 배정표의 `followup_scroll`. 재스크롤 뒤에는 탭하지 않는다.
-- 블록마다 OFF 에서 시작해 D·E 의 4회 전환으로 OFF 에서 끝난다. F 는 스위치를 건드리지 않는다.
+### M2 · 24 type II trials, not run
 
-| 블록 | 재스크롤 방향 | 1 | 2 | 3 | 4 | 5 | 6 |
+Test whether resuming motion soon after switching triggers type II. Keep M1’s target, framing and precautions. Return to the start, reach the same framing and **wait at least 3 seconds** (an earlier type I subset had 0/25 in that window).
+
+- D — tap once and scroll again **within 0.3 s**.
+- E — tap once, **wait at least 2 s**, then scroll again.
+- F — scroll again without tapping.
+- Drag about one row without flicking in the assigned `followup_scroll` direction. Do not tap afterward.
+- Begin each block OFF and finish OFF after four D/E transitions. F leaves the switch untouched.
+
+| Block | Follow-up direction | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|
-| 1 | 위 | D | E | F | E | D | F |
-| 2 | 아래 | E | D | F | D | E | F |
-| 3 | 아래 | F | D | E | E | D | F |
-| 4 | 위 | F | E | D | D | F | E |
+| 1 | Up | D | E | F | E | D | F |
+| 2 | Down | E | D | F | D | E | F |
+| 3 | Down | F | D | E | E | D | F |
+| 4 | Up | F | E | D | D | F | E |
 
-조건별 8회, D·E 는 ON 4·OFF 4, 모든 조건 재스크롤 방향 위 4·아래 4 (`data/manual/m2_assignment.csv`, 균형 확인함).
-- 판정 창: 재스크롤 시작(정지 구간 마지막 프레임) −0.05s ~ +0.4s. 전환 순간의 객체(유형 I)는 따로 기록.
-- 실측 주 비교: 전환→재스크롤 시작 0.5s 이하 vs 2s 이상. 목표를 빗나간 시행은 배정 기준·실측 기준 둘 다 보고.
-- M1 과 M2 는 다른 녹화로 찍는다. 24회는 탐색용이며 발생률 확정에는 부족하다.
+Each condition has 8 trials, 4 up and 4 down. D and E each include 4 ON and 4 OFF transitions. See the [balanced M2 assignment](../data/manual/m2_assignment.csv).
 
-### 대조군 (상태: 미실행)
-- K1 스크롤만 하고 탭하지 않는 녹화 — 스크롤 중 자연 출현·검출기 오탐 확인
-- K2 정지 3s 이상 뒤 탭만 하는 녹화 — 기준 발생률
-- K3 수동 표시용 녹화 1개 — 사람이 프레임을 직접 표시해 검출기 오탐·누락 측정
+- Score −0.05 s through +0.4 s around follow-up onset (the last still frame). Record type I events at transition separately.
+- Compare measured transition-to-scroll intervals of ≤0.5 s and ≥2 s. Report missed targets by assignment and measured timing.
+- Use separate recordings for M1 and M2. The 24 trials are exploratory.
 
-### 영상 분석 기준 (M1·기존 영상·XCUITest 영상 공통)
-1. **정지 시각**: 전환 직전 여러 행 글자 중심을 추적. 중앙 이동량 ≤ 0.01H/프레임 이 0.1s 이상 이어지는 구간의 첫 프레임. 애매하면 보류.
-2. **전환 시각**: 대상 스위치가 처음 변한 프레임. 손가락 접촉 시각은 화면 기록으로 확정하지 않는다. XCUITest 도 같은 기준(호출 소요 시간과 분리).
-3. **지연** = 전환 시각 − 정지 시각. 같은 스크롤 뒤 몇 번째 탭인지(`tap_order`) 기록하고 첫 탭끼리 우선 비교.
-4. **후보 위치**: Y0−H, Y0−2H, Y1+H, Y1+2H. 후보가 표시 영역 밖인지, 헤더·탭 바에 얼마나 가리는지 먼저 기록. px 와 pt 를 섞지 않는다.
-5. **정지 노브 제외**: 전환 전후 같은 행 위치 비교로 원래 있던 노브 제외(스크롤 직후면 이동량 보정). 화면 끝에 잘린 객체는 발생 여부와 위치 판정을 분리.
-6. 후보에서 멀면 `other`, 모호하면 `hold`. 0.38s 지속은 관찰값이므로 고정 필터로 쓰지 않는다.
+### Controls, not run
 
-### 판정과 보고
-- 표 두 개를 따로: 목표 조건(A/B/C)별, 실측 지연 구간별.
-- 실측 주 비교: ≤0.5s vs 0.5s 초과~2s 이하. 2s 초과~3s 이하, 3s 초과는 따로 보고.
-- 목표를 빗나간 시행도 원래 배정에 남긴다(배정 기준 분석 + 실측 기준 분석 병기).
-- 비율에는 Wilson 95% 구간. 독립 이항 가정의 참고 범위이며 기기 전체 발생률·인과로 해석하지 않는다.
-- 그래프: 히트맵 = 실측 지연 × 스크롤 방향별 발생/유효, 산점도 = 상단 가림량/H × 객체 상대 위치(개별 좌표가 생긴 뒤 작성).
+- K1 — scroll without taps to check spontaneous appearances and false positives.
+- K2 — tap only after at least 3 s of stillness to measure a baseline.
+- K3 — annotate one recording by hand to measure detector misses and false positives.
 
-### 시행 기록 열
-`data/manual/trials_template.csv`(빈 양식), 배정표 `data/manual/m1_assignment.csv`·`m2_assignment.csv`(각 24행) 참고.
-M2 용으로 `rescroll_s`(재스크롤 시작 시각), `post_delay_s`(재스크롤 시작 − 전환 시각), `ghost_type`(I/II), `ghost_x_state`(ON/OFF 자리) 열을 추가했다. 원본 영상·로그는 로컬에만 두고, 공유용은 비식별 집계만.
+### Shared analysis rules for M1, existing videos and XCUITest
+
+1. **Settling time** — Track text centers in multiple rows immediately before the transition. Use the first frame of at least 0.1 s with median displacement ≤0.01H per frame. Hold ambiguous cases.
+2. **Transition time** — Take the first visible change of the target switch. Screen capture cannot establish finger contact time. Apply the same rule to XCUITest and keep call duration separate.
+3. **Delay** — Subtract settling time from transition time. Record `tap_order` after the same scroll and compare first taps first.
+4. **Positions** — For Y0−H, Y0−2H, Y1+H and Y1+2H, first document screen bounds and occlusion by header or tab bar. Keep pixels and points separate.
+5. **Stationary thumbs** — Compare the same row before and after switching, correcting for displacement after scrolling. Score presence and position separately for clipped objects.
+6. Label distant objects `other` and uncertain ones `hold`. The observed 0.38 s duration is not a fixed filter.
+
+### Reporting
+
+- Produce separate tables by assigned condition (A/B/C) and by measured delay.
+- Compare ≤0.5 s with >0.5 s through 2 s. Report >2 s through 3 s and >3 s separately.
+- Keep missed timings in the assigned group and report both analyses.
+- Use Wilson 95% intervals as references under independent binomial assumptions. They establish neither causality nor device-wide rates.
+- Plot events per valid trial by measured delay and scroll direction as a heatmap. Once coordinates are available, plot upper occlusion divided by H against relative object position.
+
+### Recording fields
+
+Use the [blank trial sheet](../data/manual/trials_template.csv) and [M1](../data/manual/m1_assignment.csv) and [M2](../data/manual/m2_assignment.csv) assignments (24 rows each). M2 adds `rescroll_s` (follow-up onset), `post_delay_s` (onset minus transition time), `ghost_type` (I/II) and `ghost_x_state` (ON/OFF position). Keep original video and logs local. Share only de-identified summaries.

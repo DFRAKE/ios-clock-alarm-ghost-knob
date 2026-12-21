@@ -1,72 +1,76 @@
-# 토글을 누른 직후 같은 셀이 가려진 행에 쓰인 경우
+**English** · [한국어](cell-reuse.ko.md)
 
-[재현 앱](../simulation/AlarmReproduction/) · [전환별 측정값](../data/processed/cell-reuse/observations.csv) · [검산 코드](../analysis/cell_reuse.py)
+# When the tapped cell displayed the covered alarm
 
-자체 앱의 녹화에서 토글을 누르기 직전의 셀과 갱신 후 상단 알람을 표시한 셀이 같았던 8건 모두에서 상단에 새 흰 표시를 검출했어요. 나머지 26건에서는 검출하지 못했어요. 같은 실행에서 나온 전환이 포함돼 있어요. 이 비율로 실제 시계 앱의 발생률을 추정할 수 없어요.
+[Follow-up and cross-check](../reports/reload-timing.md) · The same cell went to the hidden row in all three simulator conditions. We observed flashes in 5/5 immediate reloads, 11/11 queued reloads and 0/5 reloads deferred by about 0.6 s.
 
-## 어떻게 비교했나요?
+[Simulator app](../simulation/AlarmReproduction/README.md) · [Transition data](../data/processed/cell-reuse/observations.csv) · [Verification script](../analysis/cell_reuse.py)
 
-Xcode 27.2, iOS 26.4 iPhone 15 Plus 시뮬레이터(430×932pt, 3배 화면)에서 XCUITest 좌표 탭을 사용했어요. 목록의 각 셀은 기본 UISwitch 하나를 갖고 있어요. 앱에서 별도의 흰 표시를 그리지 않았어요. 번호는 시험용 행이에요. 02는 상단 바에 가려진 행, 04와 07은 입력 대상, 10은 하단 관찰용 행이에요.
+We detected a new white mark at the top in all eight transitions where the cell that received the tap went on to display the covered alarm. We detected none in the other 26 transitions. Several transitions came from the same run. These observations cannot establish how frequently the effect occurs in Clock.
 
-| 단계 | 상단 토글 중심 | 탭 | 유효 전환 | 상단 검출 |
+## Design and observations
+
+We used XCUITest coordinate taps on an iPhone 15 Plus simulator running iOS 26.4 with Xcode 27.2 (430 × 932 pt, 3× scale). Each cell owns a standard `UISwitch`. The app draws no additional white mark. Alarm 02 sat behind the top bar. We tapped 04 and 07 and monitored 10 near the bottom.
+
+| Phase | Upper switch center | Taps | Valid transitions | Upper detections |
 |---|---:|---:|---:|---:|
-| 본시험 | 97pt | 24 | 24 | 4 |
-| 위치 보완 | 78pt | 7 | 6 | 2 |
-| 후속 대조 | 97pt | 5 | 4 | 2 |
+| Main | 97 pt | 24 | 24 | 4 |
+| Position check | 78 pt | 7 | 6 | 2 |
+| Confirmation | 97 pt | 5 | 4 | 2 |
 
-본시험은 갱신 방식 3종과 02의 초기 상태 2종을 조합했어요. 매번 07 켜기 → 04 켜기 → 07 끄기 → 04 끄기 순으로 눌렀어요. 위치 보완에서는 조합마다 07만 켰어요. 보완 중 한 번은 터치가 취소됐고 후속 대조 B는 손을 뗐지만 값 변경이 없었어요. [누락 두 건](../data/processed/cell-reuse/exclusions.csv)을 미검출로 세지 않고 각각 별도 실행으로 보충했어요. 사전 파일럿과 무탭 점검은 표에서 제외했어요.
+The main runs crossed three update modes with two initial states for 02. Each run switched 07 on, 04 on, 07 off and 04 off. The position check switched on 07 once per combination. One touch canceled during the position check. In confirmation B, the touch ended without changing the value. We kept [both exclusions](../data/processed/cell-reuse/exclusions.csv) and ran replacements separately. Neither counts as a negative observation. The table excludes pilots and no-tap checks.
 
-| 갱신 방식 | 전환 | 입력 셀 → 02 | 상단 검출 |
+| Update strategy | Transitions | Tapped cell reused for 02 | Upper detections |
 |---|---:|---:|---:|
-| local · 해당 셀 표시만 변경 | 10 | 0 | 0 |
-| reconfigure · 해당 행 재구성 | 11 | 0 | 0 |
-| reload · 전체 갱신, 공통 재사용 식별자 | 12 | 8 | 8 |
-| isolated · 전체 갱신, 행별 재사용 식별자 | 1 | 0 | 0 |
+| local · update the current label | 10 | 0 | 0 |
+| reconfigure · update one row | 11 | 0 | 0 |
+| reload · full reload, shared identifier | 12 | 8 | 8 |
+| isolated · full reload, one identifier per alarm | 1 | 0 | 0 |
 
-**전체 갱신만으로는 결과가 갈린 이유를 설명하기 어려워요.** 본시험에서 전체 갱신 때 04를 누른 네 번은 02에 다른 셀이 배정됐고 새 표시도 잡히지 않았어요. 07을 누른 네 번은 07의 셀이 02에 배정됐어요. 07을 켜거나 끄는 두 방향 모두 02의 모델 값은 유지됐고, 표시 위치는 02가 꺼져 있으면 왼쪽, 켜져 있으면 오른쪽이었어요. 하단 10의 새 후보는 34건 모두 0개였어요.
+**A full reload alone did not predict the outcome.** In the main full-reload runs, all four taps on 04 assigned a different cell to 02 and produced no detectable new mark. All four taps on 07 reassigned the tapped cell to 02. Whether we turned 07 on or off, the stored value of 02 stayed unchanged. The mark appeared on the left when 02 was off and on the right when it was on. We found no new candidate at 10 in any of the 34 transitions.
 
-## 후속 대조와 수정 범위
+## Follow-up controls and scope of the change
 
-발견 후 같은 빌드에서 02를 꺼두고 매번 앱을 새로 실행해 07을 한 번씩 켰어요. [중간 표본과 안정 후 셀 번호](../data/processed/cell-reuse/confirm.csv)를 비교했어요. 최초 B의 보충은 A2 이후에 진행했어요.
+Using one build, we relaunched the app with 02 off and switched on 07 once per run. We compared [intermediate and settled cell assignments](../data/processed/cell-reuse/confirm.csv). We ran the replacement for B after A2.
 
-| 조건 | 콜백 이후 중간 표본 | 원래 07 셀이 표시한 행 | 상단 후보 프레임 |
+| Run | Intermediate sample after callback | Row displaying the original cell from 07 | Upper candidate frames |
 |---|---:|---|---:|
-| A1 전체 갱신 | 130.67ms | 02 | 27 |
-| B 보충 · 행별 식별자와 전체 갱신 | 127.81ms | 07 | 0 |
-| C 해당 행 재구성 | 127.05ms | 07 | 0 |
-| A2 전체 갱신 복원 | 127.05ms | 02 | 29 |
+| A1 full reload | 130.67 ms | 02 | 27 |
+| B replacement · full reload with separate identifiers | 127.81 ms | 07 | 0 |
+| C reconfigure one row | 127.05 ms | 07 | 0 |
+| A2 restore full reload | 127.05 ms | 02 | 29 |
 
-B는 행 간 재사용 범위와 메모리 특성이 달라지는 진단용 조건이에요. 이 앱은 한 행의 상태가 바뀌어도 목록 순서가 유지돼요. 그래서 C에서는 변경된 행에만 `reconfigureRows(at:)`를 호출했어요. 각 표본에서 같은 셀이 유지됐고 녹화에서 위쪽 깜빡임이 보이지 않았어요.
+B restricted each cell to its original alarm, changing memory use as well as reuse behavior. It served as a diagnostic control. The app keeps alarms in order when their values change. In C we used `reconfigureRows(at:)` on the changed row alone. The cell stayed on that row at the sampled times and the recording showed no upper flash.
 
-탭 효과가 끝나기 전에 다른 행에 재사용된 토글이 잠깐 보였을 가능성이 있어요. 애니메이션 내부와 표본 사이의 부착 상태는 확인하지 못했어요. 탭한 행, 재사용 범위, 갱신 비용이 함께 달라질 수 있어 단일 원인을 확정하기 어려워요. 실제 시계 앱의 구현과 수정 효과는 미확인이에요.
+The switch may have become visible briefly after moving to another row while the tap effect was still active. We could not observe the animation internals or the cell’s attachment between samples. The tapped row, scope of reuse and update cost can vary together. The experiment cannot isolate a single cause or establish how Clock works or whether this change would fix it.
 
-## 영상 판독과 한계
+## Reading the recordings
 
-- 상단 양쪽 24×24px 영역의 밝기가 200 이상이며 기준 대비 80 이상 증가한 표본과 차분 형태 후보를 대조했어요. 형태 판독의 밝기 하한을 205에서 225로 바꿔도 집계는 같았어요. 97pt에서는 기준 화면에 윤곽이 비치고 78pt 켜짐 위치는 고정된 + 기호와 겹쳐요.
-- [연속 후보](../data/processed/cell-reuse/candidates.csv)의 본시험 첫 양성부터 마지막 양성까지 418.33~441.67ms, 이후 첫 음성까지 425~450ms예요. 78pt 꺼짐은 양성 구간 193.33ms 직후 173.33ms가 비어 있어요. [실기기 참조 두 장면](../data/processed/cell-reuse/control.csv)은 첫 음성까지 399.5ms와 416.2ms였어요. OS, 위치, 입력 방식이 달라 참조 장면을 34건에 합산하지 않았어요.
-- [엄격한 녹화 간격 검사](../data/processed/cell-reuse/timing.csv)는 대상의 영상 전환 기준 −50~+500ms를 양쪽에서 감싸는 표본까지 포함해 최대 간격을 계산했어요. 경계 바깥 표본까지의 간격이 포함돼 창 길이보다 클 수 있어요. 50.1ms 이하를 통과한 건 local 10건뿐이에요. **후속 대조 네 건과 해당 행 재구성 11건 모두 이 기준을 통과하지 못했어요.** 짧은 표시를 놓쳤을 가능성이 남아요.
+- **Detection.** We compared brightness measurements from two 24 × 24 px regions at the upper switch with shape candidates from frame differences. The brightness check required at least 200 and an increase of at least 80 over baseline. Raising the shape detector’s brightness cutoff from 205 to 225 left the counts unchanged. At 97 pt a faint outline was visible at baseline. At 78 pt the on position overlapped the fixed + symbol.
+- **Timing.** In the main runs, [candidate sequences](../data/processed/cell-reuse/candidates.csv) spanned 418.33–441.67 ms from first to last positive sample and 425–450 ms from first positive to next negative. At 78 pt with 02 off, a 173.33 ms gap followed the 193.33 ms positive span. In [two physical-device reference clips](../data/processed/cell-reuse/control.csv), the first negative came after 399.5 and 416.2 ms. OS, layout and input method differed, so these clips are outside the 34 transitions.
+- **Coverage.** The [strict gap check](../data/processed/cell-reuse/timing.csv) includes samples bracketing the window from 50 ms before to 500 ms after the visible target transition. A gap crossing a boundary can exceed the entire window. Only the ten local transitions met the 50.1 ms limit. **All four confirmation runs and all 11 single-row reconfigurations exceeded it.** Short flashes could have gone unrecorded.
 
-## 기기 없이 검산하기
+## Verify the published data
 
-저장소 루트에서 `python3 analysis/cell_reuse.py --check`를 실행해요. Python 표준 라이브러리로 CSV 간 연결, 분모, 셀 경로와 표시의 교차표, 방향, 프레임 수, 녹화 간격을 확인해요. 회귀 테스트는 pytest 설치 후 `python3 -m pytest -q tests/test_cell_reuse.py`로 실행해요. 원본 픽셀 재판독과 앱 재실행은 별도 작업이에요.
+From the repository root, run `python3 analysis/cell_reuse.py --check`. The standard-library script checks CSV joins, denominators, cell paths against detections, direction, frame counts and gaps. With pytest installed, run `python3 -m pytest -q tests/test_cell_reuse.py` for regression tests. Neither command reruns the app or analyzes raw pixels.
 
-- case와 event는 실행 이름과 실행 내 전환 순번이에요. 셀 번호는 같은 실행 안에서만 비교해요. fromCell은 입력 직전 대상 셀, toCell은 안정 후 02 셀이에요. target_cell은 입력 행의 셀 유지·재구성·재사용·교체 기록이에요.
-- new와 upper는 대상의 새 상태와 상단의 기존 상태예요. 0은 꺼짐, 1은 켜짐이에요. direction은 왼쪽 0, 오른쪽 1, 미검출은 빈칸이에요. hits는 상단 후보 표본 수, shape와 gray는 행별 모양과 밝기 판독 수예요. 같은 프레임이 두 판독에 쓰여요.
-- 후보 표의 프레임 번호는 0부터 시작해요. relative_ms는 영상 전환 기준 상대 시간, span_ms는 첫 양성과 마지막 양성 사이 간격이에요. control의 side는 왼쪽 0, 오른쪽 1이에요. confirm의 pool은 공통 0, 행별 1이에요. 원본 영상이나 기기 로그는 공개하지 않아요.
+- `case` identifies a run and `event` a transition within it. Compare cell numbers only within a run. `fromCell` identifies the tapped cell before input and `toCell` the cell displaying 02 after settling. `target_cell` tracks whether the target row kept, reconfigured, reused or replaced its cell.
+- `new` and `upper` give the target’s new state and the upper alarm’s initial state (0 off, 1 on). `direction` uses 0 for left, 1 for right and an empty field for no detection. `hits` counts upper candidate samples. `shape` and `gray` count shape and brightness detections by row on the same frames.
+- Candidate frame numbers start at zero. `relative_ms` measures time from the visible transition. `span_ms` runs from the first to the last positive sample. In control data, `side` is 0 for left and 1 for right. In confirmation data, `pool` is 0 for shared and 1 for per-alarm reuse. Raw recordings and device logs remain private.
 
-## 직접 녹화한 영상에서 검출하기
+## Analyze your own recording
 
-[프레임 판독기](../analysis/measure_switch.py)는 시뮬레이터의 한 실행을 녹화한 1290×2796 영상과 같은 폴더의 `events.jsonl`을 사용해요. 공개 CSV만 검산한다면 이 단계는 건너뛰어도 돼요. 영상과 로그는 저장소 밖에 보관하세요.
+The [frame analyzer](../analysis/measure_switch.py) takes a 1290 × 2796 recording of one simulator run and the matching `events.jsonl` in the same directory. Skip this section if you only need to verify the published CSVs. Keep recordings and logs outside the repository.
 
-1. [재현 앱의 실행 안내](../simulation/AlarmReproduction/README.md)에서 한 조건을 선택해요. 예를 들어 위 알람을 끈 전체 갱신은 `testMainReload0`이에요. 화면을 세로로 고정하고 녹화를 먼저 시작한 뒤 해당 테스트만 실행해요. 마지막 탭이 안정된 뒤 녹화를 중지해요.
-2. 다음 실행 전에 앱의 Documents에서 로그를 복사해요. 영상과 로그가 각각 하나의 실행에 대응해야 해요. 네 번 탭하는 본시험에서는 07 켜기, 04 켜기, 07 끄기, 04 끄기 순서를 확인해요. 07만 켜는 단일 실행은 `--pilot`을 붙여요. 여러 번 앱을 다시 여는 Contrast 전체를 하나의 로그로 분석할 수 없어요.
-3. 저장소 루트에서 실행해요. FFmpeg와 ffprobe가 PATH에 있어야 해요. 출력은 새 비공개 폴더로 지정해요.
+1. Pick one condition from the [app guide](../simulation/AlarmReproduction/README.md). For a full reload with 02 off, use `testMainReload0`. Lock portrait orientation, start recording, run only that test and stop recording after the last tap settles.
+2. Copy the log from the app’s Documents folder before the next launch. Each recording must match a single launch. For main runs, verify the order 07 on → 04 on → 07 off → 04 off. Add `--pilot` for a single tap that turns on 07. The full Contrast sequence spans multiple launches and cannot be analyzed with one log.
+3. Run the following from the repository root. Ensure FFmpeg and ffprobe are on your PATH. Choose a new private output directory.
 
 ```sh
 python3 -m pip install -r requirements.txt
 python3 analysis/measure_switch.py "$HOME/AlarmReview/video.mov" "$HOME/AlarmReview/measured"
 ```
 
-`measure.json`의 controls_ok와 sequence로 입력 순서부터 확인해요. 실패한 실행은 검출률의 분모에 넣지 않아요. 성공도 입력 조건이 맞았다는 뜻이에요. result에서 target 02와 10의 thumb_candidate, gray_hit, coverage_ok를 따로 확인하세요. `measure.csv`에는 전환 기준 상대 시간과 연결 성분, `measure.png`에는 02·04·07·10 순으로 자른 확인용 화면이 담겨요. 세 파일은 공개하지 않아요.
+Check `controls_ok` and `sequence` in `measure.json` first. Exclude failed runs from detection counts. A pass establishes the input conditions only. In `result`, inspect `thumb_candidate`, `gray_hit` and `coverage_ok` separately for targets 02 and 10. `measure.csv` contains relative times and connected components. `measure.png` shows crops in the order 02, 04, 07, 10. Keep all three outputs private.
 
-공개판을 만들 때 입력과 출력 경로 처리만 바꾼 판독기로 유효 전환이 있는 기존 녹화 16편을 다시 읽었어요. 본시험 6편, 위치 보완 6편, 후속 대조 4편에 기본 기준 205와 `--white 225`를 각각 적용했어요. 프레임별 CSV 32개가 각 기준의 보존본과 바이트 단위로 일치했어요. 두 기준에서 각각 34전환 × 상하 2개 영역의 형태·밝기 검출 수도 공개 표와 대조했어요. 기존 녹화에 대한 재검산이므로 34건에 더하지 않았어요.
+For the public analyzer, only input and output path handling changed. We reprocessed the 16 recordings with valid transitions (six main, six position checks and four confirmations) at the default cutoff of 205 and with `--white 225`. All 32 frame-level CSVs matched their archived counterparts byte for byte. At each cutoff we also checked the shape and brightness counts for both regions across 34 transitions against the published table. Reprocessing the same recordings added no new observations.

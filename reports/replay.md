@@ -1,48 +1,50 @@
-# 흰 손잡이의 방향과 재입력 검증
+# White thumb position and repeated input
 
-[집계 결과](replay-results.md) · [비식별 표](../data/processed/replay/) · [검산 코드](../analysis/replay.py) · [시뮬레이터 예제](../simulation/KnobReplay/)
+English · [한국어](replay.ko.md)
 
-## 실측과 추정의 경계
+[Results](replay-results.en.md) · [Anonymized tables](../data/processed/replay/) · [Recalculation](../analysis/replay.py) · [Simulator example](../simulation/KnobReplay/README.md)
 
-화면에서 직접 잰 값은 밝은 영역의 위치·크기·시각이에요. 가려진 동안 어떤 행이 있었는지와 그 행의 스위치 값은 스크롤 전후를 연결해 추정했어요. 흰 모양만 보고 알람 상태나 내부 레이어 소유자를 알 수는 없어요.
+## What the recordings establish
 
-- **방향**은 손가락 녹화 8편에서 위치별로 밝아졌다 사라진 163구간을 셌어요. 위아래가 함께 보이면 두 구간이에요. 추적할 수 있던 100개 중 56개는 전, 17개는 후, 27개는 양쪽에서 확인했어요. 양쪽에서 확인한 27개는 전부 일치했어요. 가려진 행을 OFF로 추정한 80개 중 78개, ON으로 추정한 20개 중 20개가 일치했어요. 항상 왼쪽이라고 해도 78개가 맞아요. 나머지 63개는 방향 비교에서 제외했어요. 초기 5편의 55/58은 판독 기준과 표본 구성이 달라 합산하지 않아요.
-- **손가락과 자동 탭**은 조작한 행의 첫 선명한 ON을 0으로 맞춘 −350~+650ms를 봤어요. 높이 차이가 2px인 손가락 첫 장면과 자동 탭의 프레임 수를 비교해요. 두 번째 손가락 장면은 가려진 행이 ON인 참고 사례예요. 자동 탭은 계획한 네 번 중 첫 전환만 녹화됐어요. 마지막 OFF와 첫 ON 사이 27ms보다 짧은 변화는 놓쳤을 수 있어요. 손가락과 합성 탭의 접촉 시각·입력 이력·표본 간격이 통제되지 않았어요.
-- **자동화 대조**는 과거 녹화 6편에서 후보 100개 중 목록 이동 범위가 6px 이내인 96개를 따로 봤어요. 축소 영상에서 전 표본보다 45 초과 밝아져 205를 넘긴 픽셀이 두 표본 연속 35개 이상인 경우를 찾았어요. 별도 녹화에서 선정된 5건은 인접 행이 132px 위로 이동했어요. 직전 흰 영역을 같은 양만큼 옮겨 비교하면 상단에 남은 16~17px 조각과 최소 99.52% 겹쳐요. 마지막 구간의 두 판독 시계는 약 167ms 차이가 있어 입력과의 시차는 해석하지 않았어요. 이 다섯 후보를 결함으로 채택하지 않았어요.
+We measured the position, size and timing of bright regions. We inferred the hidden row and its switch state by tracking the list before and after scrolling. A white shape alone cannot identify which layer drew it or establish an alarm’s state.
 
-## 어느 정도까지 모형이 맞았나요?
+- **Position.** Eight finger recordings yielded 163 intervals in which a location brightened and faded. Simultaneous top and bottom signals count twice. Of 100 traceable intervals, 56 had evidence before scrolling, 17 after and 27 on both sides. All 27 agreed. Direction matched the inferred hidden state in 78 of 80 OFF cases and all 20 ON cases. Always guessing left would give 78 matches. We excluded 63 untraceable intervals. The earlier 55/58 across five clips used different criteria and sampling.
+- **Finger and automated tap.** Each window ran from −350 to +650 ms relative to the first clear ON frame at the tapped row. The first finger scene and automated scene differed in height by 2 px. The second finger scene illustrates an initially ON hidden row. Only the first of four planned automated transitions was recorded. The 27 ms gap from last OFF to first ON could hide a briefer change. Contact timing, input history and sampling intervals varied.
+- **Automation controls.** In six older recordings, 96 of 100 candidates had at most 6 px of list movement. In reduced frames we looked for at least 35 pixels exceeding 205 and brightening by more than 45 since the previous sample, in two consecutive samples. Five candidates from a separate recording involved a neighboring row moving up 132 px. Translating the prior white region by that distance gave at least 99.52% overlap with the remaining 16–17 px fragments at the top. The two timing sources differed by about 167 ms in the last segment, so we did not infer input latency. We excluded these five candidates from defect counts.
 
-연속 입력에서 화면 가림을 복원한 뒤에도 점유 등록이 살아 있으면 다음 대여가 거절될 수 있어요. 시뮬레이터 실험은 이 결함을 의도적으로 주입했어요. 네 번째 요청 검사와 해제의 순서만 바꾸자 상단 신호가 5쌍 모두에서 달라졌어요. 실제 시계 앱이 이 방식을 쓴다는 내부 증거는 없어요.
+## How well did the model fit?
 
-1. **오프라인 계산**에서는 다섯 블록을 각각 빈 상태로 시작하고 블록 안에서는 점유를 이어 가요. 화면상의 전환 시각을 요청 시각으로 놓고 400ms가 되면 먼저 만료시켜요. 새 요청을 처리한 뒤 이전 효과를 취소하고, 거절은 기한을 연장하지 않아요. EDGE는 이전 가림막이 위쪽일 때, STATE는 새 가시 값이 ON일 때 즉시 해제해요. TIMER는 모두 만료까지 기다려요. 판정 구간 밖의 입력도 상태를 바꿔요.
-2. **고유 전환 비교**에서는 첫 두 신호가 확인된 네 전환 구간 16개의 64자리를 25전환으로 중복 제거했어요. 첫 표본과 지연 허용 판정을 구분해요. 후자는 다음 전환 전까지 첫 표본 또는 이후 두 표본 안에 시작해 두 표본 이상 이어지는 신호예요. 첫 표본만 쓰면 EDGE는 19/25예요. 여섯 번의 늦은 출현까지 허용하면 25/25예요.
-3. **연속 여덟 전환**은 주 분석 바깥의 마지막 전환까지 포함해요. 각 첫 표식에서 비교하면 EDGE의 순서가 두 실행 모두 맞아요. 시간축은 원본과 모형의 첫 전환만 맞추고 원본 32표본마다 가장 가까운 모형 표본을 읽어요. 기준점 자체도 분모에 들어가요. 거리가 25.05ms를 넘으면 미확정으로 남겨요. 여덟째 표식은 약 50ms와 63ms 늦었어요. 원본 여섯째와 일곱째 부근은 각각 83.25ms 간격이 있어 짧은 변화를 배제할 수 없어요. 시각을 바꾸면 두 규칙의 우열도 달라질 수 있어요. 같은 사례에서 설계한 사후 모형이라 독립 예측 성능으로 읽지 않아요.
+The simulator intentionally models a stale claim. After an overlay returns to its original state, a lingering claim can prevent the next request from taking it. Changing only whether release came before or after the fourth request changed the upper signal in all five pairs. There is no internal evidence that Clock uses this mechanism.
 
-## 확대와 가림을 따로 확인한 이유
+1. **Offline replay.** Start each of five blocks empty and carry claims within the block. Treat each visible transition as a request. Expire claims at 400 ms before handling the new request. Cancel the prior effect after processing the request. A rejection does not extend the deadline. EDGE releases immediately if the prior overlay was at the top. STATE does so when the new visible state is ON. TIMER waits for expiry. Inputs outside the scoring window also affect state.
+2. **Unique transitions.** Sixteen four-transition windows with the first two signals confirmed contained 64 slots but only 25 distinct transitions. EDGE matched 19/25 at the first sample. Allowing six later onsets increased that to 25/25. This rule requires onset at the first sample or within the next two, before the next transition, and persistence for at least two samples.
+3. **Eight consecutive transitions.** Including the final transition beyond the main analysis, EDGE matched the first-marker sequence in both runs. Align only the first transition, then select the nearest model sample for each of 32 original samples, including the anchor. Distances above 25.05 ms are unresolved. The eighth markers were about 50 and 63 ms late. Gaps of 83.25 ms near transitions six and seven could obscure brief changes. Timing choices can change which rule fits better. We designed this model after examining the same cases, so these comparisons cannot measure independent prediction accuracy.
 
-본실행과 갱신 표식만 추가한 반복에서 각각 150회 값이 바뀌고 146회 확대가 시작됐어요. 새 시작이 없던 네 번 중 두 번은 직전 효과가 남아 첫 표본 면적이 기준보다 약 49% 컸어요. 면적만 보면 이를 성공으로 잘못 셀 수 있어요. FIX는 가시 행별 토큰을 두고 동일 행만 정리해요. 시작·반환, 이웃 효과 유지, 가림막 접근 여부와 화면 신호를 함께 검사했어요. FIX 합계에는 반복과 별도 사후 실험이 포함돼요. 실제 사용자 103명의 입력이나 독립 시행 103건을 뜻하지 않아요.
+## Why check enlargement separately?
 
-- 계측 앱의 전체 창은 첫 전환 200ms 전부터 마지막 660ms 후까지예요. 기존 엄격 판독은 전후 표본, 정상 배치와 종료 복원, 중복 없는 시각, 50.1ms 이하 간격을 확인했어요. 초기 중심 밝기 100 이하·흰 비율 5% 이하에서 중심 230 이상·45 이상 증가·흰 비율 80% 이상이 인접 두 표본에 나타나는지 확인했어요. 첫 표식의 단순 신호 판독에는 중심 230 이상과 밝기 205 초과인 가로 평균 55줄 이상을 썼어요.
-- 반복에서는 전체 창을 통과한 장면이 23개에서 31개로 늘었지만 두 장면의 첫 표식 경로가 달라졌어요. 한 갱신 뒤 재연결한 5장면 중 반복의 한 장면은 영상에서 두 표본, 30ms 뒤에 보였어요. 갱신 수와 녹화 프레임 수는 다를 수 있어요.
-- 사후 PRE는 마스크부터 분리한 뒤 점유 거절 시 다음 갱신에 돌려줘요. 약 333ms에 세 번째 전환이 온 S의 **넷째** 하단 단발은 원본 간격으로 읽으면 일치해요. 모형의 연속 표본에서는 두 개예요. 여덟 전환 C8의 여섯째에는 거짓 양성이 생겨 엄격 판정에서 보류했고, 같은 행 재입력 A의 뒤늦은 하단은 설명하지 못했어요. UNDO는 즉시 복원 대조예요.
+The primary run and the repeat with update markers each recorded 150 value changes and 146 enlargement starts. In two of the four missing starts per run, a prior effect still occupied about 49% more area than baseline at the first sample. An area-only test could count those as successes. FIX assigns a token per visible row and cleans up only that row. Checks cover starts and returns, neighboring effects, access to overlays and visible output. The 103 FIX inputs include repeats and a separate exploratory experiment. They do not represent independent trials or distinct users.
 
-## 표 읽는 법과 재검산 범위
+- The instrumented window began 200 ms before the first transition and ended 660 ms after the last. Strict review required surrounding samples, correct layout and restoration, unique timestamps and gaps ≤50.1 ms. From baseline center brightness ≤100 and white fraction ≤5%, two neighboring samples had to show center brightness ≥230, a rise ≥45 and white fraction ≥80%. The simpler first-marker rule required center brightness ≥230 and at least 55 horizontal lines with mean brightness above 205.
+- Adding markers increased full-window passes from 23 to 31 scenes but changed two first-marker sequences. Of five reattachments deferred by one update, one in the repeat appeared two video samples (30 ms) later. Update and frame counts can differ.
+- In the exploratory PRE variant the mask detaches first. On rejection it returns on the next update. In S the third transition occurred near 333 ms. The single lower signal on the **fourth** transition matched at the original sampling intervals, although two consecutive model samples showed it. In the eight-transition C8, transition six gave a false positive and failed strict review. The late lower signal on same-row re-entry A remained unexplained. UNDO restores immediately.
 
-모든 파일은 [replay 폴더](../data/processed/replay/)에 있어요. U는 상단, D는 하단, UD는 동시, `-`는 기준 미달, `?`는 관찰 불가예요. 0과 1은 거짓과 참, 방향에서는 왼쪽과 오른쪽이에요.
+## Reading the tables
 
-| 파일 | 단위와 주요 열 |
+The [CSV directory](../data/processed/replay/) uses U for upper, D for lower, UD for both, `-` for below threshold and `?` for unobservable. Binary 0 and 1 denote false and true, or left and right for direction.
+
+| File | Units and fields |
 |---|---|
-| directions.csv | 방향 조합별 count예요. support는 추적 근거, observed는 흰 표시 방향, hidden은 추정 상태, target은 조작 행의 새 값이에요. |
-| clips.csv · automatic.csv · scroll.csv | components는 180·205·230 초과에서 크기 100~123×62~80px인 연결 성분 수의 합이에요. 합계 3 이상인 프레임을 세요. pixels205는 연속 밝은 픽셀 수, iou_min은 이동 보정 후 최소 교집합/합집합이에요. |
-| chain.csv | 블록 내 1/60000초 단위 상대 시각, 행 1·2, 변경 뒤 값, 포함 범위, 중복된 창 수, 첫 표본과 지연 허용 판정이에요. |
-| reference.csv · clock.csv | 첫 전환 기준 상대 ms와 위치 신호예요. anchor는 원본의 전환 표본, phase는 모형의 단계예요. 실행 1·2는 본실행과 표식 보완이에요. |
-| order.csv | 내부 전환 25장면과 좌표 탭 1장면이에요. unclaim2_vs_request4는 두 번째 점유 해제 시각에서 네 번째 요청 시각을 뺀 ms예요. |
-| scenes.csv | 장면별 앱 검사와 영상 집계예요. path는 단계 첫 신호, trail은 사이 변화도 포함해요. strict는 전체 창 통과, enlarged는 첫 표본 면적이 기준보다 20% 초과 증가한 횟수예요. |
-| busy.csv · deferred.csv | 새 확대 누락 시 기준 대비 첫 면적·최대 면적 변화율, 지연 대조의 앱 갱신 수·영상 표본 차이·시간이에요. local_ok는 전환 부근만 검사해요. |
-| posthoc.csv | 사후 8장면의 기준 신호, 원본 간격으로 뽑은 신호, 모형의 첫 다섯 표본이에요. |
+| directions.csv | Counts per combination. support records tracking evidence, observed the white shape’s direction, hidden the estimated state and target the tapped row’s new value. |
+| clips.csv · automatic.csv · scroll.csv | components sums connected regions measuring 100–123 × 62–80 px above thresholds 180, 205 and 230. Frames need a sum ≥3. pixels205 counts consecutive bright pixels and iou_min is minimum intersection over union after motion correction. |
+| chain.csv | Relative block time in 1/60000 s ticks, row 1 or 2, new state, inclusion, overlapping window count, immediate and delayed readings. |
+| reference.csv · clock.csv | Relative milliseconds from first transition and location signals. anchor flags the original transition sample and phase gives model stage. Runs 1 and 2 are primary and marker repeat. |
+| order.csv | 25 internally driven scenes and one coordinate tap scene. unclaim2_vs_request4 is release time of claim two minus request four time in milliseconds. |
+| scenes.csv | App checks and video summaries per scene. path records first signals and trail includes intermediate changes. strict requires full-window coverage. enlarged counts initial area increases above 20%. |
+| busy.csv · deferred.csv | Initial and peak area changes relative to baseline for missed starts, plus update counts, sample offsets and elapsed times for delay controls. local_ok checks only near the transition. |
+| posthoc.csv | Eight exploratory scenes with reference signals, model readings at original intervals and the first five model samples. |
 
-검산 코드는 비식별 표에서 방향 집계, 점유 모형, 최근접 시각 정렬, 반환·확대·가림 회귀와 결과표 일치를 검사해요. 전체 창의 공백·중복·단독 표본으로 저장된 엄격 판정을 대조해요. 원본 영상의 픽셀 검출, 행 추적, 앱 이벤트 순서와 전체 창 복원은 기존 계측을 사용해요. 이 단계들은 공개 표만으로 독립 재측정할 수 없어요. 실기기 수정과 알람 예약·울림 검증은 미실행이에요.
+Run `python analysis/replay.py --check` to compare both saved reports. Use `--lang en` or `--lang ko` to select one. The script recomputes direction counts, claim rules, nearest-sample alignment and regression checks for returns, enlargement and masking. It checks saved strict ratings against gaps, duplicates and isolated samples. The tables cannot independently reconstruct raw pixels, row tracking, app event order or full windows. No device fix, alarm scheduling or ringing check was performed.
 
-## 공개용 앱 확인
+## Simulator verification
 
-별도 사본을 iOS 26.4 시뮬레이터에서 실행해 `KnobReplayUITests/Lab/testComparison` 1건이 통과했어요(실패 0건, 77.111초). 31장면의 150회 변경과 FIX 33회 시작을 포함한 앱 내부 검사를 확인했어요. 이 실행의 픽셀 재측정은 미실행이며 이전 계측 표와 FIX 103회에 더하지 않았어요.
+A separate public-project copy passed `KnobReplayUITests/Lab/testComparison` on iOS 26.4 simulator (one test, zero failures, 77.111 s). App checks included 150 changes across 31 scenes and 33 FIX starts. This run had no new pixel measurements and was excluded from the original tables and the 103 FIX inputs.

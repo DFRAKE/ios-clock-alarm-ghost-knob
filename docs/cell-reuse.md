@@ -1,54 +1,60 @@
-# 아래에서 누른 토글이 위쪽 알람에 쓰이기까지
+**English** · [한국어](cell-reuse.ko.md)
 
-[재현 앱과 실행 방법](../simulation/AlarmReproduction/) · [Swift 구현](../simulation/AlarmReproduction/AlarmQAHost/Host.swift) · [측정표와 한계](../reports/cell-reuse.md)
+# How the switch you tapped ended up behind the top bar
 
-## 흰 원은 어느 알람의 상태를 따라갈까?
+[Follow-up and cross-check](../reports/reload-timing.md) · The same cell went to the hidden row in all three simulator conditions. We observed flashes in 5/5 immediate reloads, 11/11 queued reloads and 0/5 reloads deferred by about 0.6 s.
 
-아래의 두 장면 모두 03:07을 켰어요. 미리 준비한 03:02의 상태만 달라요. 상단 바에 가려진 03:02가 꺼져 있으면 흰 원이 왼쪽에, 켜져 있으면 오른쪽에 나타나요.
+[Run the app](../simulation/AlarmReproduction/README.md) · [Swift source](../simulation/AlarmReproduction/AlarmQAHost/Host.swift) · [Measurements and limitations](../reports/cell-reuse.md)
 
-![두 화면 모두 아래 토글을 켜요. 위쪽의 흰 원은 왼쪽 영상에서는 왼쪽, 오른쪽 영상에서는 오른쪽에 나타나요.](../media/cell-reuse.gif)
+## Which alarm does the white thumb follow?
 
-*자체 UIKit 앱 · iOS 26.4 시뮬레이터 · 본시험 reload_0과 reload_1의 첫 입력 · 0.25배속*
+In both clips we turn on 03:07. Only the initial state of 03:02 differs. When 03:02 is off behind the top bar, the white thumb appears on the left. When 03:02 is on, it appears on the right.
 
-[실제 시계 앱의 손가락 조작 두 장면](../data/processed/cell-reuse/control.csv)에서도 같은 방향 차이를 관찰했어요. 각 장면에서 밝은 표본은 23개였고, 측정한 표시 시간은 399.5ms와 416.2ms였어요. 위 GIF는 XCUITest로 자체 앱을 조작한 녹화라서 입력 방식과 화면 배치에 차이가 있어요.
+![The lower switch turns on in both clips. The upper thumb appears on the left in the first clip and on the right in the second.](../media/cell-reuse.en.gif)
 
-## 알람은 그대로인데 셀이 바뀌는 이유
+*UIKit test app · iOS 26.4 simulator · First tap in reload_0 and reload_1 · Quarter speed*
 
-알람이 100개여도 화면에는 한 번에 7개 정도만 보인다고 해볼게요. 시간과 켜짐 여부는 100개 모두 저장해야 하지만 화면에 그릴 토글까지 100개 미리 만들 필요는 없어요. 스크롤할 때 화면 밖으로 사라진 한 줄을 새로 보이는 알람에 쓸 수 있거든요. 이 한 줄을 **셀**이라고 불러요.
+[Two finger taps in Clock](../data/processed/cell-reuse/control.csv) showed the same difference in direction. Each clip had 23 bright samples. The measured intervals were 399.5 and 416.2 ms. The GIF above shows XCUITest taps in a separate app with a different layout.
 
-재현 앱에서 알람 하나를 켜면 아래 두 단계가 실행돼요. 전체 갱신 조건의 핵심만 옮겼어요.
+## One tap, two lines of code
+
+Imagine a list of 100 alarms with room for seven on screen. The app needs to remember all 100 times and on/off states. It can display them with far fewer switches. Each row uses a **cell**, a view that holds a label and a switch. When one alarm scrolls out of view, its cell can display another alarm.
+
+In our test app, a single tap can also trigger reuse without any scrolling. Here are the two key lines in the full-reload case.
 
 ```swift
-values[id] = on         // 이 알람의 값만 저장
-tableView.reloadData()  // 목록 전체의 표시를 갱신
+values[id] = on         // Save the tapped alarm’s state
+tableView.reloadData()  // Ask UIKit to rebuild the visible rows
 ```
 
-두 번째 줄에서 스크롤 없이도 각 행을 표시할 셀이 다시 배정될 수 있어요. 기본 조건에서 모든 행이 같은 재사용 식별자 `"alarm"`을 쓰기 때문이에요. 어느 셀이 어느 행으로 갈지는 고정돼 있지 않아요.
+You tap the lower switch **once**. The first line saves the lower alarm as on. The app immediately runs the second line. UIKit then asks the table’s data source for cells to display the visible rows again. There is no extra swipe or refresh gesture. The alarms stay in the same order. All alarm rows share the reuse identifier `"alarm"`, so UIKit can assign a different cell to each row. The exact assignment varies.
 
-![화살표는 셀 A가 아래 알람에서 위 알람으로 재사용된 경로예요. 위 알람은 계속 꺼져 있고 아래 알람만 켜졌어요.](../media/cell-reuse-flow.png)
+![Cell A starts on the lower row and ends on the upper row. The upper alarm stays off and only the lower alarm turns on.](../media/cell-reuse-flow.en.png)
 
-파란 테두리 안의 **셀 A**를 따라가 보세요. [확인 시험 A1](../data/processed/cell-reuse/confirm.csv)에서 이 셀의 실제 번호는 7이었어요. 누르기 전에는 아래 알람을, 갱신 뒤에는 위 알람을 보여줬어요. 아래 알람은 12번 셀이 켜진 모습으로 표시했어요. 위 알람의 데이터는 그대로였어요.
+Follow **cell A** in the diagram. In [run A1](../data/processed/cell-reuse/confirm.csv), it was cell 7. It held the switch we tapped. After that tap, cell 12 displayed the lower alarm as **on**. Cell 7 now displayed the upper alarm, which was still **off**.
 
-셀마다 토글을 하나씩 갖고 있어서 셀이 재사용되면 토글도 함께 재사용돼요. 새 알람을 표시할 때 다음 코드로 상태를 맞춰요.
+Each cell keeps its own switch. When the app assigns a new alarm to a cell, it sets the switch to match that alarm.
 
 ```swift
 if toggle.isOn != on { toggle.setOn(on, animated: false) }
 ```
 
-그래서 위 알람이 꺼져 있으면 방금 누른 토글도 위에서는 흰 원이 왼쪽에 놓여요. 여기까지는 **흰 원이 있는 방향**을 설명해요. **가려진 원이 잠깐 선명해지는 이유**는 더 확인해야 해요. 탭 효과가 끝나기 전에 같은 토글이 위 알람에 배정돼 효과 일부가 새 위치에 남았을 수 있어요. UIKit 내부 애니메이션이나 실제 시계 앱의 소스는 관찰하지 못했어요.
+**Why was the thumb on the left?** The switch now represented the upper alarm, which was off.
 
-## 어떤 조건을 바꿨을 때 깜빡임이 줄었나?
+**Why could we see the thumb at all?** That is still open. The logs identify the switch that ended up in the upper row. We never saw a white circle travel up the screen. A lingering touch effect might explain the flash, but we could not observe how UIKit composited the switch under the header. To test whether reuse mattered, we kept the rows in place and varied which cells they could use.
 
-전체 갱신 자체와 셀이 다른 알람을 맡는 상황을 따로 살펴봤어요. 아래는 위 알람을 끄고 같은 위치에서 아래 알람을 켠 [확인 시험](../data/processed/cell-reuse/confirm.csv)의 유효 전환이에요. B의 첫 입력은 값이 바뀌지 않아 별도 보충한 결과를 표시했어요.
+## What changed when we limited reuse?
 
-| 조건 | 갱신 방법 | 방금 누른 셀이 위 알람에 쓰였나? | 위쪽 흰 원 |
+In the [confirmation runs](../data/processed/cell-reuse/confirm.csv), we kept the upper alarm off and turned on the lower alarm at the same position. The first tap in B produced no value change. The table shows its replacement run.
+
+| Run | Update | Did the tapped cell display the upper alarm? | Upper thumb |
 |---|---|---|---|
-| A1 | 전체 갱신, 공통 식별자 | 예 | 검출 |
-| B 보충 | 전체 갱신, 알람별 식별자 | 아니요 | 미검출 |
-| C | 누른 행만 재구성 | 아니요 | 미검출 |
-| A2 | 전체 갱신, 공통 식별자로 복귀 | 예 | 검출 |
+| A1 | Full reload, shared identifier | Yes | Detected |
+| B replacement | Full reload, one identifier per alarm | No | Undetected |
+| C | Reconfigure the tapped row | No | Undetected |
+| A2 | Restore the original full reload | Yes | Detected |
 
-B에서는 행마다 별도 식별자를 부여해 다른 알람끼리 셀을 공유하는 경로를 차단했어요. 이 방법을 계속 쓰면 긴 목록에서 재사용의 이점이 줄어요. 그래서 C에서는 공통 식별자를 유지하면서 값이 바뀐 한 줄만 갱신했어요.
+B still reloaded the entire list. A unique identifier for each alarm restricted each cell to its original alarm. This diagnostic control sacrifices some of the memory savings of reuse in long lists. C kept the shared identifier and updated only the row that changed.
 
 ```diff
  values[id] = on
@@ -56,10 +62,10 @@ B에서는 행마다 별도 식별자를 부여해 다른 알람끼리 셀을 �
 + tableView.reconfigureRows(at: [IndexPath(row: row, section: 1)])
 ```
 
-여기서 `row`는 변경된 알람의 행 번호이고 두 번째 섹션에 일반 알람이 있어요. 이 앱은 토글을 켜도 행 수와 순서가 그대로라 기존 셀의 내용을 다시 설정하면 충분해요. 켜진 알람을 상단으로 옮기는 앱이라면 목록의 순서 변경도 따로 반영해야 해요.
+Here `row` identifies the changed alarm in the second section. The number and order of alarms stay fixed, so reconfiguring the existing cell is sufficient. Apps that sort enabled alarms to the top also need to update row order.
 
-![왼쪽 A1에서는 위쪽에 흰 원이 보이고 오른쪽 C에서는 녹화된 장면에 보이지 않아요.](../media/row-update.gif)
+![The upper thumb appears in A1 on the left. No upper thumb was detected in the recorded frames of C on the right.](../media/row-update.en.gif)
 
-*왼쪽 A1, 오른쪽 C · 아래 토글이 켜진 첫 선명한 프레임을 기준으로 비교 · 0.25배속*
+*Left A1, right C · Aligned to the first clear frame showing the lower switch on · Quarter speed*
 
-두 GIF는 각각 4.32초를 반복해요. 영상 시간축에서 공백이 생기면 직전 프레임을 유지해요. 확인 시험 네 건 모두 최대 공백 50.1ms 이하 기준을 통과하지 못했어요. C의 최대 공백도 95ms였어요. **미검출은 수집한 표본에 한정돼요.** 전체 34건의 기준별 차이는 [검산 결과](../reports/cell-reuse.md)에서 확인할 수 있어요.
+Both GIFs loop every 4.32 s. When the recording has a gap, the GIF holds the previous frame. All four confirmation runs exceeded the 50.1 ms maximum gap criterion. The longest gap for C was 95 ms. **An undetected flash could have fallen between samples.** See the [full results](../reports/cell-reuse.md) for all 34 transitions.

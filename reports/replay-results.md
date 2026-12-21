@@ -1,6 +1,8 @@
 # 비식별 자료 재검산
 
-[기준과 한계](replay.md) · analysis/replay.py로 다시 만들 수 있어요.
+[English](replay-results.en.md) · 한국어
+
+[기준과 한계](replay.ko.md) · analysis/replay.py로 다시 만들 수 있어요.
 
 ## 관찰
 

@@ -1,102 +1,110 @@
-# 아이폰 알람 하나를 켰는데 왜 위쪽 토글이 깜빡일까?
+**English** · [한국어](README.ko.md) · [Experiment design](docs/experiment-design.md) · [Troubleshooting](docs/troubleshooting.md)
 
-iPhone의 시계 앱에서 아래 알람을 조작하면 상단 `+` 버튼 밑에 흰 원이 약 0.4초 보일 때가 있어요. **화면에 잠깐 나타난 원의 방향은 위에 가려진 알람의 상태와 자주 일치했어요.** 위 알람까지 켜지거나 꺼졌다는 증거는 찾지 못했어요.
+# iPhone Clock alarm UI glitch — a white circle flashes under the + button
 
-[UIKit 재현 앱](simulation/AlarmReproduction/) · [셀 재사용 과정과 수정 코드](docs/cell-reuse.md) · [측정 결과와 한계](reports/cell-reuse.md) · [전체 실험 기록](EXPERIMENTS.md)
+Turn an alarm on or off near the bottom of the list and you may see a switch flicker under the `+` button at the top for about 0.4 seconds. **The white circle usually lined up with the state of an alarm hidden behind the header.** We found no evidence that this other alarm changed state.
 
-## 실제 시계 앱에서 관찰한 장면
-<img src="media/ghost_knob_slow.gif" width="300" alt="흰 노브 잔상 0.25배속">
+[Follow-up and cross-check](reports/reload-timing.md) · The same cell went to the hidden row in all three simulator conditions. We observed flashes in 5/5 immediate reloads, 11/11 queued reloads and 0/5 reloads deferred by about 0.6 s.
 
-- 0.25배속 GIF예요. 아래쪽 `03:07` 스위치를 손가락으로 끄는 순간, 위쪽 헤더 유리 밑에 가려진 `02:20` 행 자리
-  (`편집`·`+` 버튼 쪽)에 흰 노브가 약 0.4초 떠올라요. 가려진 행의 스위치는 OFF 상태라 OFF 노브 위치에 나타나요.
-- 1배속 원본 구간(2초, 여러 번 반복 조작): [media/ghost_knob_1x.mp4](media/ghost_knob_1x.mp4)
-- iPhone 15 Plus, iOS 27.2.1, USB 화면 녹화(약 50fps)를 축소한 것이에요.
+[Run the UIKit app](simulation/AlarmReproduction/) · [How cell reuse works](docs/cell-reuse.md) · [Measurements and limits](reports/cell-reuse.md) · [Experiment log](EXPERIMENTS.md)
 
-## UIKit으로 같은 현상 재현하기
+## Watch the Clock app on an iPhone
 
-기본 `UITableView`와 `UISwitch`를 사용했어요. 흰 원을 따로 그리거나 가림막을 강제로 걷어내는 코드는 넣지 않았어요. 두 화면 모두 아래 알람을 켜는 장면이에요. 위쪽 `+` 버튼 밑을 비교해 보세요.
+<img src="media/ghost_knob_slow.gif" width="300" alt="White switch thumb flashes near Edit and + as the lower alarm turns off, at quarter speed">
 
-![왼쪽은 전체 갱신, 오른쪽은 한 줄만 재구성합니다. 왼쪽 상단에서만 흰 원이 나타납니다.](media/row-update.gif)
+Watch the space between Edit (편집) and `+` as a finger turns **03:07** off. A white switch thumb briefly appears where the **02:20** alarm sits behind the translucent header. It lines up with the OFF position of the hidden switch.
 
-*iPhone 15 Plus 시뮬레이터 · iOS 26.4 · XCUITest · 0.25배속. 아래 토글이 켜진 첫 선명한 프레임을 기준으로 정렬했어요. 녹화가 빈 구간은 직전 프레임을 유지했어요.*
+This 0.25× GIF comes from a downscaled USB capture at about 50 fps on an iPhone 15 Plus running iOS 27.2.1. [Watch the 2-second clip at normal speed](media/ghost_knob_1x.mp4) to see repeated toggles.
 
-- **실측** · 유효 전환 34건 중 방금 누른 셀이 위 알람에 재사용된 8건에서 모두 흰 원을 검출했고, 나머지 26건에서는 검출하지 못했어요. 여러 실험 조건을 합쳐 경로별로 비교한 값이에요.
-- **수정 후보** · 누른 행만 `reconfigureRows(at:)`로 갱신하니 셀이 그 자리에 남았어요. 전체 갱신으로 되돌리자 다시 나타났어요. 녹화 공백이 있어 모든 프레임에서 사라졌다고 보장할 수 없어요.
-- **가설** · 토글 애니메이션 일부가 새 위치에 노출됐을 수 있어요. 실제 시계 앱이 같은 코드로 동작하는지는 알 수 없어요.
+## Reproduce a similar flash with UIKit
 
-직접 실행하려면 [빌드·테스트 안내](simulation/AlarmReproduction/)를 따라가세요. 기기 없이도 [비식별 측정표](data/processed/cell-reuse/)와 [검산 코드](analysis/cell_reuse.py)를 대조할 수 있어요. 개인 알람이나 시계 앱을 조작할 필요가 없어요.
+Our simulator app uses a standard `UITableView` and `UISwitch`. It never draws an extra white circle or forces the header to reveal a switch. Both panels show the lower alarm turning on. Watch the area under `+`.
 
-[셀 재사용 도식과 코드 비교](docs/cell-reuse.md) · [직접 녹화한 영상의 판독 방법](reports/cell-reuse.md#직접-녹화한-영상에서-검출하기) · [프레임별 판독 코드](analysis/measure_switch.py)
+![A full reload on the left produces an upper flash. Updating one row on the right shows no flash in the captured frames.](media/row-update.en.gif)
 
-## 실기기 영상 분석과 별도 결함 주입 실험
+*iPhone 15 Plus simulator · iOS 26.4 · XCUITest · 0.25× speed. The clips line up at the first clear frame showing the lower switch on. The GIF holds the preceding frame across gaps in the recording.*
 
-아래 표의 결함 주입 모형은 가림과 확대 효과를 직접 구현한 초기 실험이에요. 위의 기본 토글 실험 34건과 구분해서 읽어 주세요.
+- **Observation** — Across 34 valid transitions, the tapped cell went on to display the upper alarm 8 times. We detected the flash in all 8 and in none of the other 26. This groups several test conditions by the observed path of the cell.
+- **Candidate fix** — Updating only the tapped row with `reconfigureRows(at:)` kept its cell in place. The flash returned when we restored full reloads. Gaps in the recording prevent us from ruling out a flash between samples.
+- **Hypothesis** — Part of the switch animation may have remained visible at the new location. We do not know how Apple implements this screen.
 
-**손가락 영상에서 흰 표시가 나타난 163구간 중 가려진 행을 추적할 수 있던 100구간을 비교했어요.** 흰 원의 좌우 방향은 가려진 행의 추정 상태와 98번, 방금 조작한 행의 새 상태와 50번 맞았어요. 이 수치는 흰 표시가 얼마나 자주 생기는지 알려주지 않아요.
+Follow the [build and test instructions](simulation/AlarmReproduction/) or check the [de-identified tables](data/processed/cell-reuse/) with the [validation script](analysis/cell_reuse.py). Neither path requires opening Clock or changing personal alarms.
 
-| 질문 | 확인한 범위 |
+[Cell diagram and code comparison](docs/cell-reuse.md) · [Measure your own recording](reports/cell-reuse.md#analyze-your-own-recording) · [Frame analysis code](analysis/measure_switch.py)
+
+## Phone recordings and an earlier fault-injection model
+
+Of 163 intervals with a white flash in finger recordings, we could track the hidden row in 100. The circle’s direction matched the hidden alarm’s estimated state 98 times and the tapped alarm’s new state 50 times. These counts do not measure how frequently the flash occurs.
+
+The earlier model below implements its own masking and enlargement effects. Its trials are separate from the 34 standard-switch transitions above.
+
+| Question | What we found |
 |---|---|
-| 자동 탭에서도 보였나요? | 한 장면의 1초 창에서 손가락은 23/57프레임, 자동 탭은 0/54프레임이었어요. 별도 자동화 녹화 6편의 안정된 96구간에서도 미검출이었어요. 접촉 방식이 원인인지는 미확인이에요. |
-| 결함을 넣은 모형은 어디까지 일치했나요? | 자체 UIKit 앱의 위치 규칙은 여덟 전환의 첫 표시가 모두 맞았어요. 첫 전환만 맞춘 시간축에서는 32표본 중 본실행 25개, 반복 24개가 맞았어요. |
-| 결함 주입 모형의 수정 효과는 어땠나요? | 자체 앱에서 가림막 접근을 막고 확대 효과를 행별로 관리하자 반복을 포함한 103회 모두 확대가 시작·반환됐어요. 내부 전환 102회와 시뮬레이터 좌표 탭 1회예요. 실제 시계 앱 원인과 수정 여부는 확인하지 못했어요. |
+| Did automated taps reproduce the flash in Clock? | In paired 1-second windows we detected it in 23/57 finger frames and 0/54 automated frames. Another 6 automation recordings yielded no detections in 96 stable intervals. We could not isolate the effect of input method. |
+| How well did the fault-injection model match? | The position rule matched the first appearance for all eight transitions. Aligning only the first transition gave 25 matches across 32 samples in the main run and 24 in the repeat. |
+| Did changing that model help? | Blocking access to the mask and managing enlargement per row let all 103 effects start and release, including repeats. We used 102 internal transitions and one simulator coordinate tap. This tells us nothing definitive about a fix in Clock. |
 
-[측정 기준과 반례](reports/replay.md) · [계산 결과표](reports/replay-results.md) · [실험 이력](EXPERIMENTS.md) · [결함 주입 모형](simulation/KnobReplay/)
+[Methods and counterexamples](reports/replay.md) · [Computed tables](reports/replay-results.en.md) · [Experiment log](EXPERIMENTS.md) · [Fault-injection model](simulation/KnobReplay/)
 
-## 기기 없이 검산하기
+## Check the data without a device
 
-저장소 루트에서 Python 3.10 이상으로 실행해요. 첫 세 명령은 표준 라이브러리만 사용하고 기존 파일을 변경하지 않아요.
+Run these commands at the repository root with Python 3.10 or later. The first three use only the standard library and leave existing files unchanged.
 
 ```sh
-python3 -B analysis/cell_reuse.py --check  # 최신 재현 앱의 셀·영상 측정표 검산
-python3 -B analysis/replay.py          # 공개 CSV에서 결과표 계산
-python3 -B analysis/replay.py --check  # 저장된 결과표와 비교
-python3 -B -m pytest -q tests/test_cell_reuse.py tests/test_replay.py  # pytest 필요
+python3 -B analysis/cell_reuse.py --check  # Check the cell and video measurements
+python3 -B analysis/replay.py --lang en    # Compute the replay tables from CSV
+python3 -B analysis/replay.py --check      # Compare both saved reports
+python3 -B -m pytest -q tests/test_cell_reuse.py tests/test_replay.py  # Requires pytest
 ```
 
-[분석 코드](analysis/replay.py)는 공개한 [비식별 표](data/processed/replay/)의 상대 시각과 상태로 점유 해제 규칙을 계산하고, 화면 신호를 다시 정렬해요. 원본 픽셀 판독과 실제 접촉 시각은 공개 표에서 복원할 수 없어요.
+The [replay script](analysis/replay.py) uses relative times and state changes from the [public tables](data/processed/replay/) to evaluate release rules and realign visual signals. The tables cannot recover raw pixels or exact finger contact times.
 
-## 관찰 환경
+## Recording environments
 
-실제 시계 앱의 초기 영상은 iOS 27.2.1에서, [위 알람의 상태를 바꾼 두 장면](data/processed/cell-reuse/control.csv)은 iOS 27.3에서 관찰했어요. 시뮬레이터에서 동작시킨 앱은 iOS 26.4의 자체 구현이에요. OS 버전별 발생률은 비교하지 않았어요.
+The initial Clock recordings used iOS 27.2.1. The [two reference scenes with different upper alarm states](data/processed/cell-reuse/control.csv) used iOS 27.3. Our UIKit models ran on the iOS 26.4 simulator. We did not compare incidence rates across OS versions.
 
-### 초기 실기기 관찰 환경
-- iPhone 15 Plus, iOS 27.2.1, 다크 모드, 한국어 UI (논리 430×932 pt, @3x → 1290×2796 px)
-- Mac: macOS 26.6.2, Apple M4, Xcode 27.2
-- Python 3.13 (`requirements.txt`: opencv, numpy, pandas, scipy 등)
-- 초기 시계 앱 관찰은 실기기에서 했어요. 후속 UIKit 모형은 iOS 26.4 시뮬레이터에서 별도로 시험했어요.
+### Initial device setup
 
-## 기존 도구 구성
-1. **영상 분석** (`analysis/`)
-   - `detector.py`: 영상에서 정상 노브 모델(크기·x 위치·행 간격)을 학습하고, 트랙 없는 흰 노브를 '흰 객체'로 검출해요.
-   - `coordinate_tracker.py`·`delay_v2.py`: 스위치 전환 시각, 스크롤 정지 시각, 흰 객체 위치(행 간격 H 기준)를 구해요.
-   - `backtrack.py`·`backtrack_green.py`: 흰 객체 자리 유리 밑에 비치는 가려진 행의 노브 위치·초록빛을 재서 가려진 행의 실제 상태를 추정해요.
-2. **시뮬레이터 전용 결함 대조** ([KnobReplay](simulation/KnobReplay/))
-   - 가림막 점유와 애니메이터 수명을 바꿔 보는 독립 Xcode 프로젝트예요. 31장면에서 앱이 직접 가시 행을 150회 바꿔요. 실기기 자동화와 분리했어요. iOS 26.4 시뮬레이터에서 UI 테스트 1건이 통과했어요. 이번 실행은 앱 내부 검사까지 확인했고 화면 픽셀 재측정은 미실행이에요.
-3. **초기 관찰용 도구** ([기존 XCUITest](automation/XCUITest/))
-   - UIKit과 SwiftUI의 기본 목록 구성, 실기기용 조사 코드가 함께 있어요. 기본 목록을 손가락으로 조작했을 때는 맨눈으로 같은 현상을 확인하지 못했어요. 이후 결함 주입 모형과 기본 토글 재사용 실험을 별도로 진행했어요.
+- iPhone 15 Plus, iOS 27.2.1, dark mode, Korean UI, 430×932 pt at 3× (1290×2796 px)
+- Mac running macOS 26.6.2, Apple M4, Xcode 27.2
+- Python 3.13 with OpenCV, NumPy, pandas, SciPy and other packages in `requirements.txt`
 
-## 초기 결과를 읽을 때
+## Earlier tools
 
-- 초기 5편의 58건 중 가려진 행의 추정 상태와 방향이 맞은 것은 55건이었어요. 후속 8편 분석과 표본이 겹쳐요. 두 표를 합산하지 않아요.
-- 자동화가 연결된 상태에서도 손가락으로 누르면 표시가 관찰됐어요. 자동화 연결 자체가 표시를 항상 차단한다고 볼 수 없어요. 스크롤이 멈춘 뒤 3초가 지나서도 보였어요.
-- 설정 앱과 기본 UIKit·SwiftUI 목록은 초기 육안 대조예요. 관찰 차이만으로 운영체제 공통 문제인지 특정 앱의 문제인지 판별할 수 없어요.
+1. **Video analysis** (`analysis/`)
+   - `detector.py` learns the size, horizontal position and row spacing of normal switch thumbs. It flags white thumbs without a visible track.
+   - `coordinate_tracker.py` and `delay_v2.py` estimate transition times, scroll stops and flash position relative to row spacing H.
+   - `backtrack.py` and `backtrack_green.py` estimate the hidden alarm state from thumb position and the green tint visible through the header.
+2. **Simulator fault injection** ([KnobReplay](simulation/KnobReplay/))
+   - This standalone Xcode project varies mask ownership and animator lifetime. The app makes 150 internal changes to visible rows across 31 scenes. One UI test passed on the iOS 26.4 simulator. That run verified internal checks only. We did not remeasure pixels.
+3. **Initial observation tools** ([legacy XCUITest](automation/XCUITest/))
+   - These include simple UIKit and SwiftUI lists plus device automation. Initial manual inspection found no similar flash on the basic lists. We tested the fault-injection model and standard switch reuse separately afterward.
 
-## 기존 도구 사용 전 주의
+## Interpreting the early results
 
-합성 영상 검출기까지 검사하려면 가상환경에 `requirements.txt`를 설치한 후 `python -B -m pytest -q tests`를 실행해요.
+- In the first 5 recordings, 55 of 58 flashes matched the estimated hidden state. The later 8-recording analysis overlaps this sample. Do not add the two sets.
+- Finger taps still produced the flash with automation attached, including observations more than 3 seconds after scrolling stopped. An active connection alone cannot always suppress it.
+- Early checks in Settings and simple UIKit and SwiftUI lists relied on visual inspection. They cannot tell us whether the behavior is specific to Clock or common to the OS.
 
-**실기기 자동화는 이번 검산에 필요하지 않아요.** 기존 `scripts/run_experiment.sh`의 plan 분기에서는 명시적 허용 옵션을 주지 않아도 토글이 허용되고 종료 시 복구 조건과 달라질 수 있어요. 스크롤 뒤 좌표가 다른 행을 가리킬 위험도 있어요. 해당 경로의 안전성 검증과 실기기 재실행은 미실행이에요. 초기 역추적 스크립트 두 개도 같은 결과 CSV를 덮어쓰므로 비식별 표 검산에는 위의 `analysis/replay.py`를 사용해요.
+## Before using legacy tools
 
-## 폴더
-- `analysis/` 영상 분석·통계 스크립트
-- `automation/` XCUITest 프로젝트, 재현 앱, 화면 녹화 도구
-- `scripts/` 설치·환경 조사·실험 실행·분석 스크립트
-- `tests/` 합성 영상 기반 검출기 테스트
-- `docs/` 실험 설계, 문제 해결
-- `reports/` 영상 분석 보고서
-- `data/manual/` 수동 촬영 배정표·기록 양식, `data/processed/` 비식별 집계 CSV
-- `simulation/` 시뮬레이터 전용 셀 재사용 앱과 결함 주입 모형
+To include synthetic video detector tests, install `requirements.txt` in a virtual environment and run `python -B -m pytest -q tests`.
 
-## 공개 범위와 미실행
+**No device automation is required for these checks.** The `plan` branch in `scripts/run_experiment.sh` can allow toggles without explicit opt-in, and its exit recovery conditions may differ. After scrolling, coordinates may point to the wrong alarm. We have not validated this path for safe use or rerun it on a phone. Both early backtracking scripts overwrite the same CSV. Use `analysis/replay.py` to check the published tables.
 
-기존 시연과 자체 앱 비교 GIF, 설명 그림을 공개해요. 그 외의 원본 영상, 화면 프레임, 개인 알람 정보와 실행 로그는 포함하지 않아요. 실제 시계 앱의 접촉 시각과 내부 구현, 실기기 수정과 알람 예약·울림에 미치는 영향은 확인하지 못했어요. 초기 설계의 미실행 항목은 [실험 기록](EXPERIMENTS.md)에 따로 남겼어요.
+## Repository map
+
+| Directory | Contents |
+|---|---|
+| `analysis/` | Video analysis and statistics |
+| `automation/` | XCUITest project, early apps and recorder |
+| `scripts/` | Setup, environment checks, experiments and analysis |
+| `tests/` | Synthetic detector tests and data checks |
+| `docs/` | Experiment design, debugging notes and troubleshooting |
+| `reports/` | Analysis reports |
+| `data/manual/` and `data/processed/` | Assignment sheets, blank forms and de-identified tables |
+| `simulation/` | Simulator-only cell reuse app and fault-injection model |
+
+## Scope and privacy
+
+The repository includes a short Clock demonstration, simulator comparisons and an explanatory diagram. We keep other recordings, extracted frames, personal alarms and execution logs private. We have not verified exact contact times in Clock, its internal implementation, a device fix, or any impact on scheduling or ringing. The [experiment log](EXPERIMENTS.md) identifies unexecuted parts of the initial plan.

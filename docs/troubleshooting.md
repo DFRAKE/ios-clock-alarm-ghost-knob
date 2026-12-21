@@ -1,23 +1,29 @@
-# 문제 해결
+**English** · [한국어](troubleshooting.ko.md) · [Home](../README.md)
 
-## 시뮬레이터에 시계 앱이 없음
-iOS 시뮬레이터 런타임에는 com.apple.mobiletimer 가 없다. 시계 앱 검증은 실기기에서만 가능.
-드라이버 로직은 `AlarmQAHost` 모의 목록으로 시뮬레이터에서 먼저 검증한다.
+# Troubleshooting
 
-## 실기기가 목록에 안 보임
-USB 연결 → 잠금 해제 → "이 컴퓨터를 신뢰" → 설정 > 개인정보 보호 및 보안 > 개발자 모드 켜기(재시동).
-`xcrun devicectl list devices` 로 확인.
+> These notes cover the early device investigation. The [simulator app](../simulation/AlarmReproduction/) requires no physical device or settings changes. The legacy automation has not passed safety validation. Do not use it on personal alarms.
 
-## 첫 실기기 실행에서 서명 오류
-Xcode > Settings > Accounts 에 Apple ID 로그인 필요. 러너 번들 ID 는 `<signing.bundle_prefix>.AlarmQAHost` (예: `com.example.alarmqa.AlarmQAHost`).
-기기에서 설정 > 일반 > VPN 및 기기 관리 에서 개발자 앱 신뢰.
+## Clock is missing from the simulator
 
-## 화면 밖 알람을 탭하면 엉뚱한 곳이 눌림
-트리의 화면 밖 행은 자리표시 frame(x=0, y=-5876 또는 y=165)을 준다. `scrollUntilVisible(label:)` 로
-시각순 비교 스크롤 → `waitForSettle()` → 스위치 요소 `tap()` 순서를 지킨다.
+The tested runtime did not include `com.apple.mobiletimer`. Observing Clock required a physical phone. Check driver logic first on the simulated `AlarmQAHost` list.
 
-## 실행할 때마다 '알람 추가' 화면이 떠 있음
-시계 앱이 이전 화면을 복원한다. `openAlarmTab()` 이 '알람 추가/편집' 화면을 취소(저장 없음)로 닫는다.
+## The phone is missing from the device list
 
-## UI 테스트가 "Timed out while enabling automation mode"
-iPhone 설정 > 개발자 > UI 자동화 활성화.
+Check the USB connection and unlock the phone. Verify the computer before trusting it. Developer Mode under Settings → Privacy & Security may require a restart. Check the list with `xcrun devicectl list devices`.
+
+## Signing fails on the first device run
+
+The original setup used an Apple account under Xcode → Settings → Accounts and the runner bundle ID `<signing.bundle_prefix>.AlarmQAHost` (for example, `com.example.alarmqa.AlarmQAHost`). Check your own developer profile under Settings → General → VPN & Device Management before trusting it.
+
+## A tap on an offscreen alarm hits a different row
+
+Offscreen accessibility entries may report placeholder frames such as x=0 and y=−5876 or y=165. The intended sequence is `scrollUntilVisible(label:)` in time order, then `waitForSettle()`, then `tap()` on the switch element. Stop if the target is uncertain.
+
+## Add Alarm appears on every launch
+
+Clock restores its previous screen. The original `openAlarmTab()` routine cancels an open Add or Edit Alarm screen without saving changes.
+
+## UI tests report “Timed out while enabling automation mode”
+
+The original device setup used Settings → Developer → Enable UI Automation. The simulator-only workflow requires no change to this setting.

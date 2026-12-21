@@ -26,3 +26,4 @@ __pycache__/
 
 # 검토한 셀 재사용 설명 도식만 허용
 !media/cell-reuse-flow.png
+!media/cell-reuse-flow.en.png
