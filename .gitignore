@@ -23,3 +23,6 @@ __pycache__/
 
 # 공개용 시연 클립만 예외
 !media/*.mp4
+
+# 검토한 셀 재사용 설명 도식만 허용
+!media/cell-reuse-flow.png
