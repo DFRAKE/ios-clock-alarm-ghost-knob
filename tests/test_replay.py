@@ -96,3 +96,14 @@ def test_posthoc_keeps_the_false_positive_and_miss():
     assert cases["C8"]["strict"] == "0"
     assert cases["C8"]["observed"] == "--" and cases["C8"]["sampled"] == "D-"
     assert cases["A"]["observed"] == "-DDD" and cases["A"]["sampled"] == "----"
+
+
+def test_english_report_uses_same_table_values():
+    report = lab.render("en")
+    assert report == lab.REPORT_EN.read_text(encoding="utf-8")
+
+    def rows(text):
+        return [line for line in text.splitlines()
+                if line.startswith("| ") and ("/" in line or line.startswith(("| S |", "| A |", "| C8 |")))]
+
+    assert rows(report) == rows(lab.render("ko"))
