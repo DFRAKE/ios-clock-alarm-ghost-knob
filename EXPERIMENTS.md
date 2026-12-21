@@ -1,69 +1,70 @@
-# 실험 기록
+**English** · [한국어](EXPERIMENTS.ko.md) · [Home](README.md)
 
-## N1 · 기본 UIKit 토글과 셀 재사용
+# Experiment log
 
-[구현과 관찰 방법](docs/cell-reuse.md) · [실행 프로젝트](simulation/AlarmReproduction/) · [검산 결과](reports/cell-reuse.md) · [비식별 자료](data/processed/cell-reuse/)
+## N1 · Standard UIKit switches and cell reuse
 
-기존 모형과 별도로 iOS 26.4 시뮬레이터에서 테스트 알람을 조작했어요. 화면 녹화에서 위쪽 흰 원의 출현을 판독하고, 앱에서 셀과 알람의 연결 관계를 기록했어요.
+[Implementation and observations](docs/cell-reuse.md) · [Run the app](simulation/AlarmReproduction/) · [Validation results](reports/cell-reuse.md) · [De-identified data](data/processed/cell-reuse/)
 
-| 회차 | 조건 | 유효 전환 | 흰 원 검출 |
+We toggled test alarms in a separate app on the iOS 26.4 simulator. We checked recordings for the white circle at the top and logged which cell displayed each alarm.
+
+| Stage | Conditions | Valid transitions | White circle detected |
 |---|---|---:|---:|
-| 본시험 | 위 토글 중심 97pt, 세 갱신 방식 × 위 알람 두 상태 × 네 입력 | 24 | 4 |
-| 보완 | 중심 78pt, 같은 여섯 조합에서 첫 입력만 관찰 | 6 | 2 |
-| 확인 | 중심 97pt, 위 알람 OFF, 전체 갱신 → 재사용 분리 → 한 줄 재구성 → 전체 갱신 복귀 | 4 | 2 |
+| Main | Upper switch center at 97 pt, three update methods × two upper states × four inputs | 24 | 4 |
+| Supplemental | Center at 78 pt, first input only for the same six combinations | 6 | 2 |
+| Confirmation | Center at 97 pt, upper alarm OFF, full reload → isolated reuse → one-row update → full reload again | 4 | 2 |
 
-보완의 취소 1건과 확인의 미전환 1건은 별도 기록하고 해당 조건을 각 한 번 보충했어요. 전체 36회 입력 중 유효 전환은 34건이에요. 표의 확인 순서는 설계 조건 순서이며 미전환 조건은 추가 실행으로 보충했어요. 확인 4건 모두 시간 공백에 대한 엄격 기준을 충족하지 못했어요. 이 기록으로 시계 앱의 발생률, 내부 구현 또는 수정 성공을 추정하지 않아요.
+We recorded one canceled supplemental tap and one confirmation tap without a state change separately. We repeated each affected condition once. Of 36 inputs, 34 produced valid transitions. The table lists the planned condition order, with a separate replacement for the missed transition. All four confirmation windows failed the strict timing coverage check. These data cannot establish incidence, internal implementation or a successful fix in Clock.
 
-## 후속 분석과 결함 대조
+## Follow-up analysis and fault injection
 
-[측정 기준과 한계](reports/replay.md) · [비식별 표 재검산](reports/replay-results.md) · [시뮬레이터 예제](simulation/KnobReplay/)
+[Criteria and limits](reports/replay.md) · [Recomputed results](reports/replay-results.en.md) · [Simulator model](simulation/KnobReplay/)
 
-| 범위 | 판독 단위 | 결과 |
+| Scope | Unit | Result |
 |---|---|---|
-| 8편 방향 비교 | 163구간 중 추적 가능 100개 | 가려진 행 추정값 98개, 조작 행 새 값 50개와 방향이 맞았어요. |
-| 손가락과 자동 탭 | 각 1초의 프레임 | 손가락 23/57, 자동 탭 0/54였어요. 별도 과거 자동화 6편은 100후보 중 안정된 96구간에서 미검출이었어요. |
-| 연속 전환 | 5블록 51전환 중 주 분석 25개 | EDGE의 첫 표본 일치는 19개, 지연을 허용하면 25개였어요. |
-| 해제 순서 조작 | 내부 입력 25장면, 별도 좌표 탭 1장면 | 넷째 요청 전 해제 시 5/5, 이후 해제 시 0/5에서 상단 표시가 보였어요. |
-| 통합 자체 앱 | 본실행 31장면, 같은 조건의 표식 보완 31장면 | 각각 150회 중 146회 확대 시작, 엄격 판독은 23장면과 31장면이었어요. |
-| 사후 반증 | 별도 8장면 | 단독 신호를 만들 때 다른 구간에 거짓 양성이 생겼어요. 7장면이 엄격 판독을 통과했어요. |
+| Direction across 8 recordings | 100 traceable intervals out of 163 | Direction matched the estimated hidden state in 98 and the new tapped state in 50. |
+| Finger and automated taps | Frames within paired 1-second windows | Finger 23/57, automated 0/54. Across 6 older automated clips, none of the 96 stable intervals among 100 candidates showed the signal. |
+| Consecutive transitions | Primary set of 25 from 51 transitions in 5 blocks | EDGE matched 19 at the first sample and 25 when allowing a delay. |
+| Release order | 25 internal scenes and 1 separate coordinate-tap scene | The upper signal appeared in 5/5 when release preceded the fourth request and 0/5 when release followed it. |
+| Integrated model | 31 main scenes and 31 with added markers under the same conditions | Enlargement started 146 times out of 150 in each run. Strict coverage held in 23 and 31 scenes respectively. |
+| Post hoc counterexamples | 8 additional scenes | Creating an isolated signal produced false positives elsewhere. 7 scenes passed strict review. |
 
-초기 조사와 후속 분석은 녹화·선정 기준이 겹쳐요. 단위와 판독 방법도 달라 합산하지 않아요. 후속 실험의 앱과 수정 효과는 자체 UIKit 모형에 한정해요.
+The initial and later analyses share recordings and selection criteria. Their units and methods differ, so we keep the counts separate. The model changes and fixes apply only to our own UIKit app.
 
-## 초기 실험 이력
+## Initial experiment history
 
-- 구분: **실측** = 영상·로그에서 직접 잰 값 / **무효** = 조건이 깨져 집계에서 뺀 실행 / **진행 중** = 결과 미기록
-- 시각은 한국 시간. 녹화 식별자 `recHHMMSS` 는 녹화 시작 시각이에요.
-- '흰 객체'는 트랙(스위치 배경) 없이 노브 모양만 보이는 흰 객체를 말해요. n 은 스위치 전환 수예요.
+**Measured** covers observations from video or logs and explicitly marked visual checks. **Invalid** indicates an excluded run. **Incomplete** indicates missing final results. Times are in Korea Standard Time. `recHHMMSS` identifies the recording start. A flash here means a white switch thumb without a visible track. The column n counts switch transitions unless otherwise specified.
 
-| 날짜·시각 | 실험 ID | 조건 | n | 결과 | 구분 |
+| Date and time | Experiment ID | Conditions | n | Result | Status |
 |---|---|---|---:|---|---|
-| 2026-12-17 | rec000545 (원본) | 사용자 손가락 조작, iPhone 화면 기록, 목록 맨 위, 스크롤 거의 없음 | 14 | 흰 객체 8건. 행 2·4 전환에서만, 전환 시작 프레임에 약 0.38s. 위치는 헤더 밑 숨은 행 노브 자리 | 실측 |
-| 2026-12-18 13시 23분 | E-DEEP | XCUITest 탭, 목록 깊은 곳, 대상 y=413/616pt 에 정렬 | 4 | 흰 객체 0 | 실측 |
-| 2026-12-18 13시 34분 | E-TOP | XCUITest 탭, 목록 맨 위(원본과 같은 Y0), 행 0~3 각 2회 | 16 | 흰 객체 0 | 실측 |
-| 2026-12-18 13시 40분 | E-HIDDEN-ON | XCUITest 탭, 헤더 밑 숨은 행 ON / 주변 행 ON | 8 | 흰 객체 0 | 실측 |
-| 2026-12-18 13시 52분 | rec135253 | 사용자 손가락 조작, iPhone 화면 기록, 스크롤 섞음 | 55 (검증된 전환) | 유형 I 3건(Y0−2H), 유형 II 이벤트 12건 | 실측 |
-| 2026-12-18 14시 12분 | E-DELAY-1 | XCUITest drag_toggle, 스크롤 후 지연 0~2.5s 목표 | 14 | 흰 객체 0. 실제 탭 간격이 1.0s 이상이라 목표 지연을 못 만듦 | 실측 |
-| 2026-12-18 14시 31분 | E-DELAY-2 | 정착 대기 우회(`QA_FAST_TAP=1`), 좌표 탭 | 4 | 흰 객체 0. 5번째 탭이 빗나가 중단 | 실측 |
-| 2026-12-18 14시 46분 | E-DELAY-3 | 드래그 속도 150pt/s 고정, 좌표 탭 | 44 | 진짜 흰 객체 0. 검출 1건은 다른 앱 화면이 찍힌 오탐 | 실측 (영상 오염 구간 제외) |
-| 2026-12-18 15시 27분 | E-DELAY-4 | E-DELAY-3 재실행 | 26 | 흰 객체 0. 실제 지연이 0.5~2s 구간에 거의 안 들어감 | 실측 |
-| 2026-12-18 16시 06분 | rec160654 | 사용자 손가락 조작, iPhone 화면 기록 | 38 | 흰 객체 3건(위 2, **탭 바 밑 1**) | 실측 |
-| 2026-12-18 23시 11분 | rec231101 | 사용자 손가락 조작, iPhone 화면 기록 | 65 | 유형 I 8건(Y0−H 5, Y0−2H 3, ±0.02H). 정지 후 3s 넘어서도 3건 | 실측 |
-| 2026-12-18 23시 18분 | E-TOUCH 파일럿 | XCUITest 누름 방식 6종(tap / press 시간 / slide) | 12 | 전환 12/12 성공. Wi-Fi 연결이라 녹화 실패 | 무효 (녹화 없음) |
-| 2026-12-18 23시 31분 | E-TOUCH 본 실험 | 누름 방식 6종, 계획 288 전환 | 23 (앞 8분) | 앞 23전환 흰 객체 0. 전체 집계 미완료 | 진행 중 |
-| 2026-12-18 23시 51분 | usb235100 | 사용자 손가락 조작, USB 녹화 | – | `backtrack.csv` 집계에 포함 | 실측 |
-| 2026-12-19 10시 13분 | E-ATTACHED-0 | XCUITest 연결 유지 + 손가락 조작 | 0 | 사용자가 누르지 않아 전환 없음 | 무효 |
-| 2026-12-19 10시 23분 | E-ATTACHED | XCUITest 연결 유지(정렬 후 240s 대기) + 손가락 조작, USB 50fps | 약 18 | 흰 객체 5건(모두 Y0−H, OFF 노브 자리). 자동화 연결이 현상을 막는다는 가설 기각 | 실측 |
-| 2026-12-19 | BACKTRACK | 손가락 영상 5개 묶음의 흰 객체 58건, 숨은 행 상태(유리 밑 노브 위치·초록빛) 대조 | 58 | 흰 객체 ON/OFF 모양이 숨은 행 실제 상태와 55/58 일치(Fisher p=4.7e-6), 누른 행 새 상태와는 무관(p=0.42) | 실측 |
-| 2026-12-19 | REPRO-UIKIT | 최소 재현 앱 UIKit(UITableView + UISwitch, 행 높이 101.67pt, 탭 바·내비게이션 바) 손가락 조작 | – | 재현 안 됨 | 실측 (사용자 확인) |
-| 2026-12-19 | REPRO-SWIFTUI | 최소 재현 앱 SwiftUI(List + Toggle, TabView, NavigationStack) 손가락 조작 | – | 재현 안 됨 | 실측 (사용자 맨눈) |
-| 2026-12-19 | CTRL-SETTINGS | 설정 앱 스위치 목록에서 같은 조작(헤더 밑에 스위치 걸침 + 빠른 반복 토글) | – | 문제 없어 보임 | 실측 (사용자 맨눈, 녹화 없음) |
-| 2026-12-19 | HIER-DUMP | 시계 앱 접근성 계층 덤프(읽기 전용, XCUITest) | – | 목록은 UIKit Table+Cell, 행 101.7pt, 스위치 63×28pt, 고정 '기타' 섹션 헤더(y 113~157pt), 위쪽 수면 섹션, 화면 밖 위쪽 행도 실제 셀·스위치로 존재 | 실측 |
-| 2026-12-19 | REPRO-UIKIT2 | UIKit 재현 앱에 덤프 구조 반영(위쪽 섹션 + 고정 섹션 헤더, 70행) 손가락 조작 | – | 재현 안 됨 | 실측 (사용자 맨눈) |
+| 2026-12-17 | rec000545 (original) | Finger, iPhone screen recording, list at top, almost no scrolling | 14 | 8 flashes, only on rows 2 and 4. Onset in the transition frame, about 0.38 s at the hidden thumb position under the header | Measured |
+| 2026-12-18 13:23 | E-DEEP | XCUITest taps deep in the list, targets at y=413/616 pt | 4 | 0 flashes | Measured |
+| 2026-12-18 13:34 | E-TOP | XCUITest taps at top, original Y0, twice each on rows 0–3 | 16 | 0 flashes | Measured |
+| 2026-12-18 13:40 | E-HIDDEN-ON | XCUITest, hidden row or adjacent rows ON | 8 | 0 flashes | Measured |
+| 2026-12-18 13:52 | rec135253 | Finger, iPhone screen recording with scrolling | 55 verified | 3 type I at Y0−2H, 12 type II events | Measured |
+| 2026-12-18 14:12 | E-DELAY-1 | XCUITest drag_toggle, target delay 0–2.5 s after scrolling | 14 | 0 flashes. Actual intervals of at least 1.0 s prevented the intended timing | Measured |
+| 2026-12-18 14:31 | E-DELAY-2 | Bypassed settling wait (`QA_FAST_TAP=1`), coordinate taps | 4 | 0 flashes. Stopped when the fifth tap missed | Measured |
+| 2026-12-18 14:46 | E-DELAY-3 | Fixed 150 pt/s drag, coordinate taps | 44 | 0 genuine flashes. One false positive from another app | Measured, contaminated segment excluded |
+| 2026-12-18 15:27 | E-DELAY-4 | Repeat of E-DELAY-3 | 26 | 0 flashes. Very few measured delays fell within 0.5–2 s | Measured |
+| 2026-12-18 16:06 | rec160654 | Finger, iPhone screen recording | 38 | 3 flashes, 2 at the top and **1 under the tab bar** | Measured |
+| 2026-12-18 23:11 | rec231101 | Finger, iPhone screen recording | 65 | 8 type I, 5 at Y0−H and 3 at Y0−2H within ±0.02H. 3 more than 3 s after settling | Measured |
+| 2026-12-18 23:18 | E-TOUCH pilot | Six XCUITest touch variants including tap, timed press and slide | 12 | 12/12 transitions. Recording failed over Wi-Fi | Invalid, no recording |
+| 2026-12-18 23:31 | E-TOUCH main | Six variants, 288 planned transitions | 23 in first 8 min | 0 flashes in first 23. Full count pending | Incomplete |
+| 2026-12-18 23:51 | usb235100 | Finger, USB recording | – | Included in `backtrack.csv` | Measured |
+| 2026-12-19 10:13 | E-ATTACHED-0 | XCUITest connected, finger input expected | 0 | No tap or transition | Invalid |
+| 2026-12-19 10:23 | E-ATTACHED | XCUITest connected with 240 s wait after alignment, finger, USB 50 fps | About 18 | 5 flashes, all at Y0−H in the OFF position. An automation connection did not always suppress the effect | Measured |
+| 2026-12-19 | BACKTRACK | 58 flashes in 5 finger recordings, hidden state inferred from thumb position and green tint | 58 flashes | 55/58 matched the hidden state (Fisher p=4.7e-6). No detected association with the tapped row’s new state (p=0.42) | Measured |
+| 2026-12-19 | REPRO-UIKIT | Finger, UIKit UITableView + UISwitch, 101.67 pt rows, tab and navigation bars | – | No visible reproduction | Measured, user inspection |
+| 2026-12-19 | REPRO-SWIFTUI | Finger, SwiftUI List + Toggle, TabView and NavigationStack | – | No visible reproduction | Measured, visual check |
+| 2026-12-19 | CTRL-SETTINGS | Settings list, switch partly behind header and rapid repeated toggles | – | No apparent issue | Measured, visual check without video |
+| 2026-12-19 | HIER-DUMP | Read-only XCUITest accessibility hierarchy of Clock | – | Table and cell roles, rows 101.7 pt, switches 63×28 pt, pinned Other header y=113–157 pt, Sleep section above, offscreen cells and switches present | Measured |
+| 2026-12-19 | REPRO-UIKIT2 | Finger, UIKit app with upper section, pinned header and 70 rows based on hierarchy | – | No visible reproduction | Measured, visual check |
 
-## 초기 기록의 요약
-- 당시에는 합성 탭을 약 110회로 요약했어요. 목표 미달과 중간 집계가 섞여 있어 후속 재검산의 분모로 사용하지 않아요.
-- 손가락 조작: 녹화마다 반복 관찰 (위 표)
+## Reading the initial summary
 
-## 초기 계획에서 미실행한 항목
-- M1·M2 수동 촬영 각 24회, 대조군 K1~K3 (설계는 `docs/experiment-design.md`)
-- E-TOUCH 본 실험 전체 집계
+The early estimate of about 110 synthetic taps mixes missed conditions and partial counts. It cannot serve as a denominator in later checks. Multiple finger recordings showed the flash, as listed above.
+
+## Initial work still outstanding
+
+- M1 and M2 manual recordings, 24 trials each, and controls K1–K3 in the [experiment design](docs/experiment-design.md)
+- Complete aggregation of the E-TOUCH main run

@@ -1,66 +1,52 @@
-# 원본 영상 분석 (2026-12-17 사용자 재현 녹화)
+# Original screen recording, December 17, 2026
 
-## 입력
-- 파일: 사용자 iPhone 화면 기록 원본(rec000545, 개인정보가 있어 공개하지 않음)
-- 1290×2796 px, HEVC, 20.03 s, 1193 프레임, 공칭 60 fps / 실측 평균 59.52 fps(가변) → 시각은 컨테이너 타임스탬프 사용
-- 기기 iPhone 15 Plus(430×932 pt) → scale = 1290 / 430 = **3.0 px/pt**
-- 다크 모드, 한국어, "기타" 섹션 알람 목록
+English · [한국어](original_video_analysis.ko.md)
 
-## 방법 (시각·좌표 하드코딩 없음)
-`analysis/detector.py` → `coordinate_tracker.py` → `statistics_analysis.py`. 결과 폴더 `data/processed/original_v2/`.
+## Recording and method
 
-## 실측 결과
-- 정상 노브 모델(영상에서 학습): 111×72 px(37×24 pt), OFF x≈1108 px / ON x≈1174 px, 행 높이 H = 305.0 px = **101.67 pt**
-- 스크롤 오프셋: 0~15.9 s 동안 0, 이후 +98 px(+32.67 pt, 목록이 아래로 이동)
-- 실제 스위치 전환 14건 검출(행 0~5)
-- 흰 객체 후보 이벤트 16건 → 비정상 8 / 정상 UI 8
-  - 정상: 19.56 s 화면 전체 흐림 전환 7건(녹화 종료 무렵), 16.20 s 실제 스위치 전환 애니메이션 1건
+The private recording rec000545 shows the Other section of the alarm list in Korean and dark mode on an iPhone 15 Plus. Its 430×932 pt screen maps to 1290×2796 px at **3.0 px/pt**. The HEVC video has 1,193 frames in 20.03 s. The nominal rate is 60 fps, but the measured average is 59.52 fps with variable spacing. Times below use container timestamps.
 
-| 이벤트 | 시작(s) | 지속(s) | G (pt) | 잘림 | 전환 행 r | T (pt) | S (pt) | 전환과 시차 |
+The pipeline ran `analysis/detector.py`, `coordinate_tracker.py` and `statistics_analysis.py` in order, without hard-coded event times or coordinates. See [processed measurements](../data/processed/original_v2/).
+
+## Measurements
+
+- The learned switch thumb measured 111×72 px (37×24 pt). Its center was near x=1108 px when off and 1174 px when on. Row height H was 305.0 px or **101.67 pt**.
+- Scroll offset S stayed at zero for the first 15.9 s, then increased by 98 px (32.67 pt) as the list moved down.
+- The detector identified 14 switch changes across rows 0–5. Of 16 white-object candidates, eight were anomalous. Seven others coincided with a full-screen blur at 19.56 s near the end of recording, and one was a normal switch animation at 16.20 s.
+
+G and T give the vertical centers of the white object and the changing switch. The last column measures the offset from the visible switch change.
+
+| Event | Start (s) | Duration (s) | G (pt) | Clipped | Row r | T (pt) | S (pt) | Offset (s) |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 3.995 | 0.38 | 108.16 | 아니오 | 2 | 413.16 | 0 | 0.00 |
-| 1 | 6.408 | 0.38 | 8.54 | 예(화면 위) | 4 | 616.49 | 0 | 0.00 |
-| 2 | 8.622 | 0.40 | 108.16 | 아니오 | 2 | 413.17 | 0 | 0.00 |
-| 3 | 9.555 | 0.38 | 108.16 | 아니오 | 2 | 413.16 | 0 | 0.00 |
-| 4 | 10.503 | 0.38 | 108.16 | 아니오 | 2 | 413.17 | 0 | 0.00 |
-| 5 | 12.700 | 0.38 | 108.16 | 아니오 | 2 | 413.16 | 0 | 0.00 |
-| 6 | 13.633 | 0.38 | 8.53 | 예(화면 위) | 4 | 616.50 | 0 | 0.00 |
-| 8 | 17.395 | 0.38 | 38.50 | 아니오* | 4 | 649.16 | 32.67 | 0.00 |
+| 0 | 3.995 | 0.38 | 108.16 | No | 2 | 413.16 | 0 | 0.00 |
+| 1 | 6.408 | 0.38 | 8.54 | At top | 4 | 616.49 | 0 | 0.00 |
+| 2 | 8.622 | 0.40 | 108.16 | No | 2 | 413.17 | 0 | 0.00 |
+| 3 | 9.555 | 0.38 | 108.16 | No | 2 | 413.16 | 0 | 0.00 |
+| 4 | 10.503 | 0.38 | 108.16 | No | 2 | 413.17 | 0 | 0.00 |
+| 5 | 12.700 | 0.38 | 108.16 | No | 2 | 413.16 | 0 | 0.00 |
+| 6 | 13.633 | 0.38 | 8.53 | At top | 4 | 616.50 | 0 | 0.00 |
+| 8 | 17.395 | 0.38 | 38.50 | No* | 4 | 649.16 | 32.67 | 0.00 |
 
-\* 배터리 아이콘과 겹쳐 박스가 커짐(127×82 px).
+\* The battery icon overlapped the object, increasing its bounding box to 127×82 px.
 
-### 알려진 관찰 시점 대조
-04.00→#0(3.995), 06.50→#1(6.408), 08.70→#2(8.622), 13.75→#6(13.633), 17.70→#8(17.395). **5/5 일치.**
-추가로 관찰 목록에 없던 비정상 이벤트 3건(#3 9.56 s, #4 10.50 s, #5 12.70 s) 검출 — 모두 행 2 전환과 동시, 같은 위치.
+All five manually noted times had a match. At 4.00, 6.50, 8.70, 13.75 and 17.70 s the nearest events were #0, #1, #2, #6 and #8 respectively. Three additional events (#3 at 9.56 s, #4 at 10.50 s and #5 at 12.70 s) coincided with row 2 transitions at the same position.
 
-### 공통 특징 (관찰)
-- 흰 객체는 정상 노브와 같은 크기(111×72 px)이고 트랙이 없으며, x 는 OFF 노브 위치(369.3 pt)로 항상 같다.
-- 실제 스위치 전환이 시작된 그 프레임에 나타나 약 0.38 s(23~24 프레임) 유지된다. ON→OFF, OFF→ON 모두 발생.
-- 행 2·4 전환에서만 발생. 행 0·1·3·5 전환(6건)에서는 발생하지 않음(프레임 크롭으로 육안 확인).
-- 헤더(반투명, 흐림 처리) 뒤에 헤더 밑으로 들어간 행이 흐릿하게 비친다. 행 2 전환 시 객체는 그 숨은 행의 노브 자리에 선명하게 나타난다.
+The isolated white shape had the usual thumb dimensions and no track. Its x position always matched OFF (369.3 pt) in this clip. It appeared on the first changing frame in both toggle directions and persisted about 0.38 s (23–24 frames). Only rows 2 and 4 produced this signal. Visual inspection of crops showed none for the six changes on rows 0, 1, 3 and 5. A row was faintly visible behind the blurred translucent header. When row 2 changed, the shape appeared sharply at that hidden row’s thumb position.
 
-## 가설 검증 (탐색 단계, 8 이벤트·단일 영상)
-| 가설 | 적합 파라미터 | 평균 절대 오차 | 최대 |
-|---|---|---|---|
-| A: G = T − C | C=418.95 | 142.4 pt | 191.7 |
-| B: G = T − S + C | C=−414.86 | 137.3 pt | 193.1 |
-| C: G = T − nH | n=3(행2), 6(행4) 이벤트별 | 0.60 pt | 2.06 |
-| D: G = C | C=74.55 | 42.0 pt | 66.0 |
-| **E: G = S + Y0 − (r/2)·H** | 없음 (Y0=209.82, H=101.67 실측) | **0.60 pt** | 2.05 |
+## Exploratory fits to eight events
 
-- A·B·D 는 기각. C 는 맞지만 n 을 이벤트마다 골라야 한다.
-- E(제안): "행 r 을 전환하면, 스크롤 0 기준 −r/2 번째 행(헤더 밑에 숨은 행)의 노브 위치에 흰 노브가 보인다".
-  E 는 n = 1.5·r 인 C 와 수학적으로 같지만 파라미터가 없고, **r 이 홀수면 객체가 없다**는 예측을 추가로 한다 → 홀수 행 전환 5건 모두 객체 없음(일치).
-  행 0 은 예측 위치가 자기 노브와 겹쳐 보이지 않는다(검증 불가).
-- 잘린 이벤트(#1·#6)의 오차 2 pt 는 보이는 부분의 중심이 아래로 치우친 영향으로 설명된다.
+| Model | Fitted values | Mean absolute error | Maximum |
+|---|---|---:|---:|
+| A. G = T − C | C=418.95 | 142.4 pt | 191.7 pt |
+| B. G = T − S + C | C=−414.86 | 137.3 pt | 193.1 pt |
+| C. G = T − nH | n=3 for row 2, 6 for row 4, selected per event | 0.60 pt | 2.06 pt |
+| D. G = C | C=74.55 | 42.0 pt | 66.0 pt |
+| **E. G = S + Y0 − (r/2)·H** | None fitted. Measured Y0=209.82 and H=101.67 | **0.60 pt** | 2.05 pt |
 
-## 관찰과 추론의 구분
-- 관찰: 위 표의 수치, 발생 행, 지속 시간, 위치 고정성, 헤더 뒤 숨은 행이 비치는 것.
-- 추론(검증 전): 스위치 전환 애니메이션 중 다른 셀(숨은 행)의 노브 레이어가 헤더의 흐림/클리핑 밖에서 그려진다.
-  `−r/2` 관계의 원인(셀 재사용, 좌표 변환 등)은 내부 코드를 볼 수 없어 알 수 없다.
-- 참고: scale=3 기기에서는 "T − G = 305 pt"(행 2)와 "행 높이 305 px" 가 숫자로 같다. pt/px 혼동 가설은 행 4(T − G = 608 pt)와 맞지 않아 약하다.
+A, B and D fit poorly. E places the object at hidden row −r/2 relative to zero scroll. This is equivalent to C with n=1.5r. E also predicts no object for odd rows, consistent with all five odd-row changes here. For row 0 the predicted position overlaps its own thumb and cannot be checked. Top clipping shifts the visible center downward, which could explain the roughly 2 pt error in #1 and #6.
 
-## 한계와 다음 실험
-- 단일 영상, 서로 다른 조건 3개(행 2·S0, 행 4·S0, 행 4·S32.67). 독립 검증 전이므로 신뢰구간은 아직 의미가 작다.
-- 다음: 실기기 자동화로 (1) 행 r=0~9 × 스크롤 S 여러 값, (2) 홀수·짝수 행, (3) 숨은 행이 없는 상태(최상단 정렬), (4) 라이트 모드, (5) 앱 재실행 전후.
-  E 의 예측: 짝수 r 에서 G = S + 209.82 − 50.83·r (pt). G < 0 이면 화면 밖(안 보임).
+## Interpretation and limits
+
+The position, duration and faint row behind the header are visible in the recording. Rendering a hidden thumb outside the header’s blur or clipping during a transition is one hypothesis. The video cannot identify the mechanism behind −r/2, including reuse or coordinate conversion. At 3× scale the 305 pt difference T − G on row 2 happens to equal the numerical row height in pixels. The 608 pt difference on row 4 weakens a simple unit-mix-up explanation.
+
+This recording covers only three row/offset pairs, (2, 0), (4, 0) and (4, 32.67). Confidence intervals would have little value before independent validation. Proposed device checks cover rows 0–9 at multiple offsets, odd and even rows, top alignment without a hidden row, light mode and relaunching the app. For even r, E predicts G = S + 209.82 − 50.83r pt. A negative G places the predicted center offscreen.
